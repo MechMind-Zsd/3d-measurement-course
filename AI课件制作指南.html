@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>AI课件制作完全指南 — 来自真实项目的13课经验</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:#0a0e14;color:#c9d1d9;line-height:1.8;font-size:15px}
+.wrap{max-width:860px;margin:0 auto;padding:20px 24px}
+
+/* ====== HERO ====== */
+.hero{text-align:center;padding:48px 0 32px;border-bottom:1px solid #21262d;margin-bottom:36px}
+.hero h1{font-size:32px;color:#e6edf3;margin-bottom:8px;letter-spacing:2px}
+.hero .sub{font-size:15px;color:#8b949e}
+.hero .badge{display:inline-block;margin:16px 8px 0;padding:4px 14px;background:#1a3a5c;color:#00d4ff;border-radius:20px;font-size:12px;border:1px solid #0a3a5c}
+
+/* ====== OVERVIEW STATS ====== */
+.stats{display:flex;gap:12px;margin:24px 0;flex-wrap:wrap}
+.stat{flex:1;min-width:130px;background:#161b22;border:1px solid #21262d;border-radius:10px;padding:18px 16px;text-align:center}
+.stat .num{font-size:28px;font-weight:bold;color:#00d4ff}
+.stat .label{font-size:11px;color:#8b949e;margin-top:4px}
+
+/* ====== RULE CARDS ====== */
+.rule-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:20px 0}
+.rule-grid.three{grid-template-columns:1fr 1fr 1fr}
+.rule-card{background:#161b22;border:1px solid #21262d;border-radius:10px;padding:18px;position:relative;overflow:hidden}
+.rule-card .num-circle{width:32px;height:32px;border-radius:50%;background:#1a3a5c;color:#00d4ff;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:14px;margin-bottom:10px}
+.rule-card h4{font-size:14px;color:#e6edf3;margin-bottom:6px}
+.rule-card p{font-size:12px;color:#8b949e;margin:0}
+
+/* ====== CASE SECTION ====== */
+.section-title{font-size:20px;color:#e6edf3;margin:40px 0 16px;padding-left:12px;border-left:3px solid #00d4ff}
+.case{border:1px solid #21262d;border-radius:12px;margin:24px 0;overflow:hidden}
+.case-header{background:#161b22;padding:14px 20px;border-bottom:1px solid #21262d;display:flex;align-items:center;gap:12px}
+.case-num{width:36px;height:36px;background:#1a3a5c;color:#00d4ff;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:18px;flex-shrink:0}
+.case-header h4{font-size:15px;color:#e6edf3;margin:0}
+.case-header .tag{font-size:10px;padding:2px 8px;border-radius:10px;background:#1a2a1a;color:#2ecc71;margin-left:auto}
+.case-body{padding:18px 20px}
+
+/* ====== CHAT BUBBLES ====== */
+.chat{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.chat-msg{max-width:78%;padding:10px 14px;border-radius:12px;font-size:13px;line-height:1.7}
+.chat-msg.user{align-self:flex-end;background:#1a3a5c;color:#e6edf3;border-bottom-right-radius:4px}
+.chat-msg.ai{align-self:flex-start;background:#1c2433;color:#b0b8c0;border-bottom-left-radius:4px}
+.chat-msg .label{font-size:10px;color:#8b949e;margin-bottom:2px}
+.chat-msg.user .label{color:#58a6ff}
+
+/* ====== BEFORE-AFTER ====== */
+.ba-row{display:flex;gap:14px;margin:14px 0}
+.ba-col{flex:1;border-radius:8px;overflow:hidden;border:1px solid #21262d}
+.ba-col .ba-head{font-size:11px;padding:6px 12px;font-weight:bold}
+.ba-col .ba-head.bad{background:#2a1a1a;color:#ff6b6b}
+.ba-col .ba-head.good{background:#1a2a1a;color:#2ecc71}
+.ba-col .ba-body{padding:12px;background:#0d1117;font-size:12px;color:#b0b8c0;min-height:60px;white-space:pre-wrap;font-family:Consolas,monospace;line-height:1.6}
+
+/* ====== INSIGHT BOX ====== */
+.insight{background:#1a1a2e;border:1px solid #30363d;border-left:3px solid #00d4ff;border-radius:6px;padding:14px 16px;margin:14px 0;font-size:13px}
+.insight strong{color:#58a6ff}
+.insight .icon{font-size:18px;margin-right:6px}
+
+/* ====== EFFECT PREVIEW ====== */
+.effect-preview{border:1px solid #30363d;border-radius:10px;overflow:hidden;margin:14px 0}
+.effect-preview .ep-head{background:#161b22;padding:8px 14px;font-size:11px;color:#8b949e;border-bottom:1px solid #30363d}
+.effect-preview .ep-body{display:flex;gap:0;height:240px}
+.ep-static{flex:1;background:#0d1117;display:flex;align-items:center;justify-content:center;color:#6e7681;font-size:12px;position:relative}
+.ep-static::after{content:"";position:absolute;bottom:12px;font-size:12px;color:#6e7681}
+.ep-int{flex:1;background:#0d1117;border-left:2px solid #00d4ff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.ep-int .slider-demo{width:120px;height:6px;background:#30363d;border-radius:3px;position:relative}
+.ep-int .slider-demo::after{content:"";position:absolute;width:14px;height:14px;background:#00d4ff;border-radius:50%;top:-4px;left:40%;cursor:pointer}
+.ep-int .val{color:#00d4ff;font-size:18px;font-weight:bold}
+.ep-int .label-demo{color:#8b949e;font-size:11px}
+
+/* ====== CODE BLOCK ====== */
+.code-blk{background:#0d1117;border:1px solid #30363d;border-radius:6px;margin:10px 0;overflow:hidden}
+.code-blk .cb-head{padding:6px 12px;background:#161b22;font-size:10px;color:#6e7681;border-bottom:1px solid #30363d}
+.code-blk .cb-body{padding:12px 16px;font-size:12px;font-family:Consolas,monospace;color:#c9d1d9;white-space:pre-wrap;line-height:1.7;overflow-x:auto}
+
+/* ====== PROGRESS BAR ====== */
+.prog-bar{background:#21262d;border-radius:6px;height:8px;margin:10px 0;overflow:hidden}
+.prog-bar .fill{height:100%;background:linear-gradient(90deg,#1a3a5c,#00d4ff);border-radius:6px;transition:width 1s}
+
+/* ====== CHECKLIST ====== */
+.checklist{list-style:none;padding:0}
+.checklist li{padding:8px 0 8px 28px;position:relative;font-size:13px;border-bottom:1px solid #21262d}
+.checklist li::before{content:"☐";position:absolute;left:0;color:#00d4ff;font-size:16px}
+.checklist li.done::before{content:"☑";color:#2ecc71}
+
+/* ====== FLOW ====== */
+.flow-row{display:flex;gap:0;margin:16px 0;flex-wrap:wrap;justify-content:center}
+.flow-step{padding:10px 14px;background:#161b22;border:1px solid #21262d;font-size:12px;color:#c9d1d9;position:relative}
+.flow-step::after{content:"→";position:absolute;right:-16px;color:#00d4ff;font-weight:bold;z-index:1}
+.flow-step:last-child::after{content:none}
+.flow-step.active{background:#1a3a5c;border-color:#00d4ff;color:#fff}
+
+/* ====== TIP STRIPS ====== */
+.tip{display:flex;align-items:flex-start;gap:10px;padding:12px 16px;border-radius:8px;margin:10px 0;font-size:12px}
+.tip.good{background:#1a2a1a;border:1px solid #1a3a1a}
+.tip.bad{background:#2a1a1a;border:1px solid #3a1a1a}
+.tip .icon{font-size:18px;flex-shrink:0}
+
+/* ====== FOOTER ====== */
+.footer{text-align:center;padding:32px 0;border-top:1px solid #21262d;margin-top:40px;color:#6e7681;font-size:12px}
+
+/* ====== RESPONSIVE ====== */
+@media(max-width:640px){
+  .rule-grid,.rule-grid.three{grid-template-columns:1fr}
+  .ba-row{flex-direction:column}
+  .stats{flex-direction:column}
+  .flow-row{flex-direction:column;align-items:center}
+  .flow-step::after{content:"↓";right:50%;bottom:-18px;transform:translateX(50%)}
+  .hero h1{font-size:24px}
+}
+
+/* ====== ANIMATIONS ====== */
+@keyframes fadeIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.case{animation:fadeIn 0.5s ease-out}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ====== HERO ====== -->
+<div class="hero">
+  <h1>🎓 AI 课件制作完全指南</h1>
+  <div class="sub">从一个零基础"小白"到完成 13 课交互式专业课件 — 全程用 AI 对话实现</div>
+  <div>
+    <span class="badge">Mech-MSR 工业视觉</span>
+    <span class="badge">2D 测量与检测</span>
+    <span class="badge">Docsify 部署</span>
+  </div>
+</div>
+
+<!-- ====== 项目全景 ====== -->
+<div class="stats">
+  <div class="stat"><div class="num">13</div><div class="label">完整课程</div></div>
+  <div class="stat"><div class="num">9</div><div class="label">交互演示 HTML</div></div>
+  <div class="stat"><div class="num">13</div><div class="label">在线答题系统</div></div>
+  <div class="stat"><div class="num">~80</div><div class="label">对话轮次</div></div>
+  <div class="stat"><div class="num">3</div><div class="label">模块体系</div></div>
+  <div class="stat"><div class="num">0</div><div class="label">手动编码</div></div>
+</div>
+
+<div class="insight">
+  <span class="icon">💡</span>
+  <strong>核心结论：</strong> 本项目的 13 课课件、9 个交互演示、13 套答题系统，<strong>全部通过与 AI 对话生成</strong>。
+  操作者不需要会编程、不需要会写 HTML、不需要懂 Docsify——只需要<strong>掌握与 AI 沟通的方法</strong>。
+  下面用 5 个真实案例，还原整个过程。
+</div>
+
+<!-- ====== 五条黄金法则 ====== -->
+<h3 class="section-title">🧭 先看结论：五条黄金法则</h3>
+<div class="rule-grid">
+  <div class="rule-card">
+    <div class="num-circle">1</div>
+    <h4>说清楚"我是谁"</h4>
+    <p>告诉 AI 你的知识水平、会什么工具、不会什么。AI 会据此调整解释深度和用词。</p>
+  </div>
+  <div class="rule-card">
+    <div class="num-circle">2</div>
+    <h4>给足约束条件</h4>
+    <p>软件名、版本、技术栈、场景、深度……条件越多，输出越精准。模糊的需求 = 模糊的结果。</p>
+  </div>
+  <div class="rule-card">
+    <div class="num-circle">3</div>
+    <h4>看到问题立刻说</h4>
+    <p>AI 也会犯错。"高度图"不该出现在 2D 课件中——发现问题就指出，别忍。</p>
+  </div>
+  <div class="rule-card">
+    <div class="num-circle">4</div>
+    <h4>不满意就要求改进</h4>
+    <p>"效果不对"三个字就够了。AI 能自测自修。你不需要知道怎么修，只需要说"不对"。</p>
+  </div>
+</div>
+<div class="rule-grid">
+  <div class="rule-card">
+    <div class="num-circle">5</div>
+    <h4>把想法翻译成"功能"</h4>
+    <p>不说"我想要好看的"，说"课件末尾的题目要能直接做选择并提交"。功能描述越具体，AI 越能命中。</p>
+  </div>
+  <div class="rule-card">
+    <div class="num-circle">+</div>
+    <h4>迭代 > 一次到位</h4>
+    <p>精品课件不是一轮对话生成的。先要框架 → 再补细节 → 加交互 → 修 Bug → 调样式。每次只做一件事。</p>
+  </div>
+</div>
+
+<!-- ====== 案例 1 ====== -->
+<h3 class="section-title">📖 案例一：开场定调 — 说清楚"我是谁"</h3>
+<div class="case">
+  <div class="case-header">
+    <div class="case-num">1</div>
+    <h4>第一轮对话就决定了整个项目的走向</h4>
+    <span class="tag">关键节点</span>
+  </div>
+  <div class="case-body">
+    <p style="font-size:13px;color:#8b949e;margin-bottom:10px;">这是本项目中<strong>最重要的一句话</strong>。后面 13 课的难度、语言风格、工具选择，全部由此决定。</p>
+
+    <div class="chat">
+      <div class="chat-msg user">
+        <div class="label">👤 用户</div>
+        我现在是一个2D测量与检测的小白，希望了解2D测量与检测的基本概念，最好是能完成几个项目的实操，掌握2D测量与检测的使用。如果让你来设计这个课程，你会如何设计，有不清楚的可以问我
+      </div>
+      <div class="chat-msg ai">
+        <div class="label">🤖 AI</div>
+        [AI 提出一系列追问：软件偏好？需要编程吗？场景？学习深度？]
+      </div>
+    </div>
+
+    <div class="ba-row">
+      <div class="ba-col">
+        <div class="ba-head bad">❌ 如果这样说</div>
+        <div class="ba-body">帮我做个2D测量的课程。</div>
+      </div>
+      <div class="ba-col">
+        <div class="ba-head good">✅ 实际这样说</div>
+        <div class="ba-body">我是小白 + 希望实操 + 你会怎么设计 + 不懂可以问我</div>
+      </div>
+    </div>
+
+    <div class="insight">
+      <span class="icon">🔑</span>
+      <strong>要点：</strong> "小白"让 AI 知道要用通俗类比、不要跳步骤；"你设计"让 AI 主动规划而非被动回答；"有不清楚的可以问我"把对话变成<strong>协作</strong>而非命令。
+    </div>
+  </div>
+</div>
+
+<!-- ====== 案例 2 ====== -->
+<h3 class="section-title">📖 案例二：发现问题立刻纠正 — 知识准确性把关</h3>
+<div class="case">
+  <div class="case-header">
+    <div class="case-num">2</div>
+    <h4>AI 也会犯错：把 3D 概念混入 2D 课件</h4>
+    <span class="tag">纠错</span>
+  </div>
+  <div class="case-body">
+    <div class="chat">
+      <div class="chat-msg user">
+        <div class="label">👤 用户</div>
+        凡是涉及到高度图的内容都重新审核一下，2D测量检测中不应该设计到这个概念
+      </div>
+    </div>
+
+    <div class="effect-preview">
+      <div class="ep-head">📊 实际效果 — AI 做了什么</div>
+      <div class="ep-body" style="height:auto;flex-direction:column;padding:16px">
+        <div style="display:flex;gap:14px;margin-bottom:12px">
+          <div class="ba-col" style="flex:1">
+            <div class="ba-head bad">❌ 修正前</div>
+            <div class="ba-body">课件中多处使用"高度图"来检测表面缺陷、台阶高度等概念，涉及 54 处文本。</div>
+          </div>
+          <div class="ba-col" style="flex:1">
+            <div class="ba-head good">✅ 修正后</div>
+            <div class="ba-body">全部替换为纯 2D 方案：灰度图 + Blob 分析 + 边缘检测替代高度测量；背光+偏振片替代表面反射方案。</div>
+          </div>
+        </div>
+        <div class="prog-bar"><div class="fill" style="width:100%"></div></div>
+        <div style="font-size:11px;color:#8b949e;margin-top:6px;text-align:center">▲ 54 处搜索 → 10 个文件修改 → 全部替换完毕</div>
+      </div>
+    </div>
+
+    <div class="insight">
+      <span class="icon">🔑</span>
+      <strong>要点：</strong> 你不需要懂技术细节也能纠错。你只需要知道"2D 不该有高度图"这个<strong>领域常识</strong>。AI 会自己找到 54 处相关文本、自己设计替代方案、自己执行替换。<br><br>
+      <strong>操作技巧：</strong> 用"凡是……都"这种全局指令，比逐条指出效率高 100 倍。
+    </div>
+  </div>
+</div>
+
+<!-- ====== 案例 3 ====== -->
+<h3 class="section-title">📖 案例三：从文字到交互 — 把"觉得不够好"变成具体功能</h3>
+<div class="case">
+  <div class="case-header">
+    <div class="case-num">3</div>
+    <h4>用 HTML 可视化替代纯文字，让课件"活"起来</h4>
+    <span class="tag">升级</span>
+  </div>
+  <div class="case-body">
+    <div class="chat">
+      <div class="chat-msg user">
+        <div class="label">👤 用户</div>
+        我发现当前很多时候通过Mermaid流程图、通俗类比可能还不能很好的解释一些概念，其实还是需要生成一个html文件通过可视化的方式实现概念的诠释。你检查一下当前的课程，哪些概念可以通过可视化的方式进行解析。
+      </div>
+      <div class="chat-msg ai">
+        <div class="label">🤖 AI</div>
+        [AI 扫描全部 13 课，识别出 9 个适合可视化的概念，逐一说明原因]
+      </div>
+      <div class="chat-msg user">
+        <div class="label">👤 用户</div>
+        需要
+      </div>
+    </div>
+
+    <div style="margin:16px 0">
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <div class="code-blk" style="flex:1;min-width:180px">
+          <div class="cb-head">文字描述（之前）</div>
+          <div class="cb-body">"焦距与工作距离和视野之间存在数学关系：f = WD × SensorSize / FOV"</div>
+        </div>
+        <div style="color:#00d4ff;display:flex;align-items:center;font-size:20px">→</div>
+        <div class="code-blk" style="flex:1;min-width:180px">
+          <div class="cb-head">交互演示（之后）</div>
+          <div class="cb-body">拖动滑块实时改变 WD/FOV/焦距，画布动态重绘光路图和成像范围</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="overflow-x:auto">
+    <table style="width:100%;border-collapse:collapse;font-size:12px;margin:8px 0">
+      <tr style="background:#161b22"><th style="padding:8px;text-align:left;border:1px solid #21262d;color:#00d4ff">概念</th><th style="padding:8px;text-align:left;border:1px solid #21262d;color:#00d4ff">交互演示</th><th style="padding:8px;text-align:left;border:1px solid #21262d;color:#00d4ff">嵌入课程</th></tr>
+      <tr><td style="padding:8px;border:1px solid #21262d">FA vs 远心镜头</td><td style="padding:8px;border:1px solid #21262d"><code style="color:#58a6ff">lens-compare.html</code> 拖动对比透视畸变</td><td style="padding:8px;border:1px solid #21262d">第4课</td></tr>
+      <tr style="background:#0d1117"><td style="padding:8px;border:1px solid #21262d">五种光源打光</td><td style="padding:8px;border:1px solid #21262d"><code style="color:#58a6ff">lighting-compare.html</code> 切换光源看效果</td><td style="padding:8px;border:1px solid #21262d">第4课</td></tr>
+      <tr><td style="padding:8px;border:1px solid #21262d">形态学膨胀/腐蚀</td><td style="padding:8px;border:1px solid #21262d"><code style="color:#58a6ff">morphology.html</code> 像素级网格动画</td><td style="padding:8px;border:1px solid #21262d">第6课</td></tr>
+      <tr style="background:#0d1117"><td style="padding:8px;border:1px solid #21262d">焦距计算公式</td><td style="padding:8px;border:1px solid #21262d"><code style="color:#58a6ff">lens-calculator.html</code> 联动计算器</td><td style="padding:8px;border:1px solid #21262d">第4课</td></tr>
+      <tr><td style="padding:8px;border:1px solid #21262d">卡尺余弦误差</td><td style="padding:8px;border:1px solid #21262d"><code style="color:#58a6ff">caliper-demo.html</code> 旋转看误差</td><td style="padding:8px;border:1px solid #21262d">第7课</td></tr>
+      <tr style="background:#0d1117"><td style="padding:8px;border:1px solid #21262d">阈值分割</td><td style="padding:8px;border:1px solid #21262d"><code style="color:#58a6ff">threshold-demo.html</code> 滑块调阈值</td><td style="padding:8px;border:1px solid #21262d">第2课</td></tr>
+      <tr><td style="padding:8px;border:1px solid #21262d">边缘检测剖面</td><td style="padding:8px;border:1px solid #21262d"><code style="color:#58a6ff">edge-profile.html</code> 剖面线+边缘阈值</td><td style="padding:8px;border:1px solid #21262d">第3课</td></tr>
+      <tr style="background:#0d1117"><td style="padding:8px;border:1px solid #21262d">分辨率与像素当量</td><td style="padding:8px;border:1px solid #21262d"><code style="color:#58a6ff">resolution-demo.html</code> 切换分辨率</td><td style="padding:8px;border:1px solid #21262d">第2课</td></tr>
+      <tr><td style="padding:8px;border:1px solid #21262d">互补色光源</td><td style="padding:8px;border:1px solid #21262d"><code style="color:#58a6ff">color-light.html</code> 切换光源颜色</td><td style="padding:8px;border:1px solid #21262d">第4课</td></tr>
+    </table>
+    </div>
+
+    <div class="insight">
+      <span class="icon">🔑</span>
+      <strong>要点：</strong> "需要生成一个html文件通过可视化的方式实现" — 这是一个<strong>具体的功能描述</strong>。不要说"更好看一点"，要说"做成可以拖动的滑块，实时看变化"。AI 听到"HTML"就知道要生成代码，"可视化"就知道要用 Canvas 画图，"交互"就知道要加事件监听。<br><br>
+      <strong>操作技巧：</strong> 先让 AI 扫描全部内容、列出哪些适合可视化——让 AI 自己做规划，你只需说"需要"。
+    </div>
+  </div>
+</div>
+
+<!-- ====== 案例 4 ====== -->
+<h3 class="section-title">📖 案例四：关键转折 — "效果不对"三个字的威力</h3>
+<div class="case">
+  <div class="case-header">
+    <div class="case-num">4</div>
+    <h4>这是整个项目质量飞跃的转折点</h4>
+    <span class="tag">⭐ 最重要</span>
+  </div>
+  <div class="case-body">
+    <div class="chat">
+      <div class="chat-msg user">
+        <div class="label">👤 用户</div>
+        你可以自己预览一下实际完成的效果，有些显示明显不对。以后每次做完html之后你自己测试一下吧。
+      </div>
+    </div>
+
+    <p style="font-size:13px;color:#8b949e;margin:12px 0">就这一句话，触发了 AI 的<strong>系统性自检</strong>，发现了 5 个致命 Bug：</p>
+
+    <div style="overflow-x:auto">
+    <table style="width:100%;border-collapse:collapse;font-size:12px">
+      <tr style="background:#161b22"><th style="padding:8px;text-align:left;border:1px solid #21262d">文件</th><th style="padding:8px;text-align:left;border:1px solid #21262d">问题</th><th style="padding:8px;text-align:left;border:1px solid #21262d">修复</th></tr>
+      <tr><td style="padding:8px;border:1px solid #21262d"><code style="color:#58a6ff">caliper-demo.html</code></td><td style="padding:8px;border:1px solid #21262d">三角函数用反，卡尺线飞出画面</td><td style="padding:8px;border:1px solid #21262d">改为 y = centerY + tan(θ) × (x - centerX)</td></tr>
+      <tr style="background:#0d1117"><td style="padding:8px;border:1px solid #21262d"><code style="color:#58a6ff">edge-profile.html</code></td><td style="padding:8px;border:1px solid #21262d">默认阈值 40 太高，导数峰值仅 ~18</td><td style="padding:8px;border:1px solid #21262d">阈值改为 12，噪声减少</td></tr>
+      <tr><td style="padding:8px;border:1px solid #21262d"><code style="color:#58a6ff">lens-calculator.html</code></td><td style="padding:8px;border:1px solid #21262d">画布 520px + 控制 340px = 860px 溢出</td><td style="padding:8px;border:1px solid #21262d">缩小为 420×380</td></tr>
+      <tr style="background:#0d1117"><td style="padding:8px;border:1px solid #21262d"><code style="color:#58a6ff">lighting-compare.html</code></td><td style="padding:8px;border:1px solid #21262d">200+400+400=1000px 溢出</td><td style="padding:8px;border:1px solid #21262d">缩小为 300×240</td></tr>
+      <tr><td style="padding:8px;border:1px solid #21262d"><code style="color:#58a6ff">resolution-demo.html</code></td><td style="padding:8px;border:1px solid #21262d">640×640 超出 iframe</td><td style="padding:8px;border:1px solid #21262d">CSS 固定 320×320，内部按比例渲染</td></tr>
+    </table>
+    </div>
+
+    <div class="insight">
+      <span class="icon">🔑</span>
+      <strong>这是本项目最重要的教训：</strong> 你说"效果不对"三个字就够了——你<strong>不需要知道怎么修</strong>。AI 会自己打开文件、检查坐标、测量宽度、修正公式。你的价值是<strong>判断好坏</strong>，不是亲自修 Bug。<br><br>
+      <strong>操作技巧：</strong> "以后每次做完html之后你自己测试一下吧" — 这句话把"自测"变成了 AI 的工作流程。之后 AI 每次生成 HTML 都会主动检查渲染效果。一句话改变后续所有对话的质量。
+    </div>
+  </div>
+</div>
+
+<!-- ====== 案例 5 ====== -->
+<h3 class="section-title">📖 案例五：课件末尾的题目要能直接做选择并提交</h3>
+<div class="case">
+  <div class="case-header">
+    <div class="case-num">5</div>
+    <h4>从静态题目到交互式答题系统的跃迁</h4>
+    <span class="tag">收尾</span>
+  </div>
+  <div class="case-body">
+    <div class="chat">
+      <div class="chat-msg user">
+        <div class="label">👤 用户</div>
+        课件末尾的题目要能直接做选择并提交
+      </div>
+    </div>
+
+    <div class="ba-row">
+      <div class="ba-col">
+        <div class="ba-head bad">❌ 原来的题目（静态文字）</div>
+        <div class="ba-body">**基础题：**
+1. 以下场景属于测量还是检测？
+   a) 检查手机屏幕有没有坏点
+   b) 测量PCB板上焊盘的直径
+   ...
+
+学生只能看，不能互动。答案写在脑子里。</div>
+      </div>
+      <div class="ba-col">
+        <div class="ba-head good">✅ 升级后（交互式答题）</div>
+        <div class="ba-body" style="height:auto">
+          <div style="background:#161b22;border-radius:6px;padding:10px;margin:4px 0">
+            <div style="color:#e6edf3;font-weight:bold;font-size:12px;margin-bottom:6px">第 1 题：检测手机坏点 → 这是？</div>
+            <div style="display:flex;gap:10px;margin-bottom:6px">
+              <label style="display:flex;align-items:center;gap:4px;font-size:11px;cursor:pointer"><input type="radio" name="demo" style="accent-color:#00d4ff"> 测量</label>
+              <label style="display:flex;align-items:center;gap:4px;font-size:11px;cursor:pointer"><input type="radio" name="demo" checked style="accent-color:#00d4ff"> 检测</label>
+            </div>
+            <div style="background:#1a2a1a;color:#2ecc71;font-size:10px;padding:4px 8px;border-radius:4px">✅ 正确！"有没有坏点"是检测（OK/NG判断）</div>
+          </div>
+          <div style="text-align:center;margin-top:8px">
+            <span style="background:#1a3a5c;color:#fff;padding:4px 14px;border-radius:4px;font-size:11px;cursor:pointer">✅ 提交答案</span>
+            <span style="margin-left:8px;color:#00d4ff;font-weight:bold;font-size:16px">80%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+      <div style="flex:1;min-width:200px;background:#0d1117;border:1px solid #21262d;border-radius:8px;padding:12px">
+        <div style="font-size:11px;color:#8b949e;margin-bottom:4px">📊 统一模板</div>
+        <div style="font-size:12px;color:#c9d1d9">13个quiz HTML 全部使用相同的深色主题、答题逻辑、反馈系统</div>
+      </div>
+      <div style="flex:1;min-width:200px;background:#0d1117;border:1px solid #21262d;border-radius:8px;padding:12px">
+        <div style="font-size:11px;color:#8b949e;margin-bottom:4px">🎯 功能覆盖</div>
+        <div style="font-size:12px;color:#c9d1d9">单选、多选、计算题、进阶参考答案展开、得分百分比、重做按钮</div>
+      </div>
+      <div style="flex:1;min-width:200px;background:#0d1117;border:1px solid #21262d;border-radius:8px;padding:12px">
+        <div style="font-size:11px;color:#8b949e;margin-bottom:4px">🔗 无缝嵌入</div>
+        <div style="font-size:12px;color:#c9d1d9">每个MD课件末尾用 iframe 嵌入对应 quiz，学生无需跳转</div>
+      </div>
+    </div>
+
+    <div class="insight">
+      <span class="icon">🔑</span>
+      <strong>要点：</strong> "要能直接做选择并提交" — 7 个字描述了 3 个功能：① 选择（radio/checkbox）、② 提交（按钮+判定逻辑）、③ 反馈（对错+解析）。你说的是<strong>用户体验</strong>，AI 翻译成<strong>技术实现</strong>。<br><br>
+      <strong>操作技巧：</strong> 把需求描述成"用户能干什么"（用户故事），而不是"你要做什么"（技术指令）。AI 会自动拆解。
+    </div>
+  </div>
+</div>
+
+<!-- ====== 完整对话流程 ====== -->
+<h3 class="section-title">🗺️ 复盘：完整对话流程全景图</h3>
+<div class="flow-row">
+  <div class="flow-step active">开场定调<br><span style="font-size:10px;color:#6e7681">我是小白</span></div>
+  <div class="flow-step">需求细化<br><span style="font-size:10px;color:#6e7681">Halcon/MSR</span></div>
+  <div class="flow-step">框架生成<br><span style="font-size:10px;color:#6e7681">13课大纲</span></div>
+  <div class="flow-step">纠错迭代<br><span style="font-size:10px;color:#6e7681">去掉高度图</span></div>
+  <div class="flow-step">补知识<br><span style="font-size:10px;color:#6e7681">相机/光源</span></div>
+  <div class="flow-step">可视化<br><span style="font-size:10px;color:#6e7681">9个HTML</span></div>
+  <div class="flow-step">自测修Bug<br><span style="font-size:10px;color:#6e7681">效果不对</span></div>
+  <div class="flow-step">答题系统<br><span style="font-size:10px;color:#6e7681">13个quiz</span></div>
+</div>
+<div style="text-align:center;font-size:11px;color:#6e7681;margin-top:4px">▲ 每次只做一个改进，逐步积累成精品课件</div>
+
+<!-- ====== 常见陷阱 ====== -->
+<h3 class="section-title">⚠️ 新人最常犯的 5 个错误</h3>
+
+<div class="tip bad">
+  <span class="icon">❌</span>
+  <div><strong>错误 1：一次要太多。</strong> "帮我做一套完整的课程" → AI 只能给粗糙框架。正确做法：先要大纲→确认→逐课生成→逐课优化。</div>
+</div>
+<div class="tip bad">
+  <span class="icon">❌</span>
+  <div><strong>错误 2：描述太抽象。</strong> "做得好一点" → AI 不知道什么叫"好"。正确做法："每节课加入一个可拖动滑块的交互演示"。</div>
+</div>
+<div class="tip bad">
+  <span class="icon">❌</span>
+  <div><strong>错误 3：看到问题忍着不说。</strong> "算了，这也不影响大局" → 小问题会累积成大问题。正确做法：发现的当下就纠正。</div>
+</div>
+<div class="tip bad">
+  <span class="icon">❌</span>
+  <div><strong>错误 4：让 AI 猜你的偏好。</strong> 不给范例、不给风格参考 → AI 的输出风格随机。正确做法：告诉 AI"像 XX 风格的课程那样"。</div>
+</div>
+<div class="tip bad">
+  <span class="icon">❌</span>
+  <div><strong>错误 5：不会说"不对"。</strong> 觉得不好但不知道怎么描述 → 陷入沉默。正确做法：直接说"效果不对，你自己预览一下"，AI 会自检。</div>
+</div>
+
+<!-- ====== 操作清单 ====== -->
+<h3 class="section-title">✅ 新人上手操作清单（照做就行）</h3>
+<ol class="checklist">
+  <li><strong>自我介绍：</strong> 告诉 AI 你的水平（小白/熟悉/专家）、会什么工具、不会什么</li>
+  <li><strong>定范围：</strong> 说清楚主题、软件/工具名、应用场景、学习深度（入门/进阶/深度）</li>
+  <li><strong>要框架：</strong> 先让 AI 出大纲，确认后再逐课展开——不要一次要全部内容</li>
+  <li><strong>加交互：</strong> 问 AI "哪些概念适合做成交互演示"，让 AI 自己识别和规划</li>
+  <li><strong>要具体：</strong> 说"做个可以拖动滑块看变化的 HTML"而不是"更好看一点"</li>
+  <li><strong>敢纠错：</strong> 发现不对立刻说，用"凡是……都检查一下"这种全局指令</li>
+  <li><strong>敢说不对：</strong> 效果不好就说"不对，你自测一下"，不需要自己诊断</li>
+  <li><strong>迭代改进：</strong> 每次对话只做一件事：大纲→一课→交互→修Bug→样式→答题</li>
+  <li><strong>要部署：</strong> 问"怎么预览/部署"，AI 会告诉你用 Docsify/GitHub Pages 等方案</li>
+  <li><strong>记经验：</strong> 把好用的指令句式记下来，下次直接用</li>
+</ol>
+
+<!-- ====== 指令句式速查 ====== -->
+<h3 class="section-title">📋 高效指令句式速查表</h3>
+<div style="overflow-x:auto">
+<table style="width:100%;border-collapse:collapse;font-size:12px">
+  <tr style="background:#161b22"><th style="padding:10px;text-align:left;border:1px solid #21262d;color:#00d4ff">想做什么</th><th style="padding:10px;text-align:left;border:1px solid #21262d;color:#00d4ff">推荐句式</th><th style="padding:10px;text-align:left;border:1px solid #21262d;color:#00d4ff">案例（本项目实际使用）</th></tr>
+  <tr><td style="padding:10px;border:1px solid #21262d">开场自我介绍</td><td style="padding:10px;border:1px solid #21262d">"我现在是XXX的小白，希望通过实操掌握XXX"</td><td style="padding:10px;border:1px solid #21262d;font-size:11px;color:#b0b8c0">"我现在是一个2D测量与检测的小白"</td></tr>
+  <tr style="background:#0d1117"><td style="padding:10px;border:1px solid #21262d">全局修正</td><td style="padding:10px;border:1px solid #21262d">"凡是涉及XXX的内容都重新审核，不应该出现"</td><td style="padding:10px;border:1px solid #21262d;font-size:11px;color:#b0b8c0">"凡是涉及到高度图的内容都重新审核"</td></tr>
+  <tr><td style="padding:10px;border:1px solid #21262d">补充知识</td><td style="padding:10px;border:1px solid #21262d">"缺少XXX的内容，补充进来"</td><td style="padding:10px;border:1px solid #21262d;font-size:11px;color:#b0b8c0">"缺少相机选型和光源选型的内容"</td></tr>
+  <tr style="background:#0d1117"><td style="padding:10px;border:1px solid #21262d">加交互</td><td style="padding:10px;border:1px solid #21262d">"生成一个html文件可视化解这个概念，能拖动/切换"</td><td style="padding:10px;border:1px solid #21262d;font-size:11px;color:#b0b8c0">"生成一个html文件通过可视化的方式实现"</td></tr>
+  <tr><td style="padding:10px;border:1px solid #21262d">问题反馈</td><td style="padding:10px;border:1px solid #21262d">"你自测一下，效果不对"</td><td style="padding:10px;border:1px solid #21262d;font-size:11px;color:#b0b8c0">"你可以自己预览一下实际完成的效果，有些显示明显不对"</td></tr>
+  <tr style="background:#0d1117"><td style="padding:10px;border:1px solid #21262d">功能描述</td><td style="padding:10px;border:1px solid #21262d">"要能直接做XX并YY"（描述用户体验）</td><td style="padding:10px;border:1px solid #21262d;font-size:11px;color:#b0b8c0">"课件末尾的题目要能直接做选择并提交"</td></tr>
+  <tr><td style="padding:10px;border:1px solid #21262d">控制粒度</td><td style="padding:10px;border:1px solid #21262d">"先做XXX，做完我确认后再继续"</td><td style="padding:10px;border:1px solid #21262d;font-size:11px;color:#b0b8c0">"先给我大纲 → 确认 → 逐课生成"</td></tr>
+  <tr style="background:#0d1117"><td style="padding:10px;border:1px solid #21262d">部署发布</td><td style="padding:10px;border:1px solid #21262d">"怎么让课件变成能在线看的网页"</td><td style="padding:10px;border:1px solid #21262d;font-size:11px;color:#b0b8c0">使用 Docsify 本地部署 → GitHub Pages 发布</td></tr>
+</table>
+</div>
+
+<!-- ====== 方法论总结 ====== -->
+<h3 class="section-title">🎯 一句话总结</h3>
+
+<div class="insight" style="font-size:15px;text-align:center;padding:24px">
+  <span class="icon" style="font-size:24px">🏆</span><br>
+  <strong style="font-size:18px">AI 不是替你干活的工具，而是和你协作的搭档。</strong><br><br>
+  <span style="color:#b0b8c0">你负责：判断好坏、发现问题、描述需求、把控方向<br>
+  AI 负责：设计方案、写代码、修Bug、调整样式、部署上线</span><br><br>
+  <span style="color:#00d4ff">你不会编程不重要——你只需要会判断"这个好不好用"。</span>
+</div>
+
+<!-- ====== FOOTER ====== -->
+<div class="footer">
+  <p>本指南基于真实项目 <strong>"2D测量与检测" 13课交互式课件</strong> 的全过程对话总结</p>
+  <p style="margin-top:4px">项目使用 Mech-MSR (梅卡曼德) 软件、Docsify 部署、纯 2D 视觉检测方向</p>
+  <p style="margin-top:8px;color:#00d4ff">全程无需编程，仅通过对话完成所有课件与交互演示。你也可以。</p>
+</div>
+
+</div>
+</body>
+</html>

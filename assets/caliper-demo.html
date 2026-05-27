@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>卡尺测量与余弦误差演示</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:"Microsoft YaHei","PingFang SC",sans-serif; background:#0d1117; color:#e6edf3; display:flex; flex-direction:column; height:100vh; overflow:hidden; }
+.header { text-align:center; padding:10px 16px; background:#161b22; border-bottom:1px solid #30363d; }
+.header h2 { font-size:17px; margin-bottom:2px; }
+.header p { font-size:12px; color:#8b949e; }
+.main { flex:1; display:flex; padding:12px; gap:12px; }
+.canvas-box { flex:1; display:flex; align-items:center; justify-content:center; }
+canvas { border:1px solid #30363d; border-radius:8px; background:#12171d; cursor:grab; }
+.side { width:300px; display:flex; flex-direction:column; gap:12px; }
+.info-card { background:#161b22; border:1px solid #30363d; border-radius:8px; padding:14px; }
+.info-card h4 { color:#00d4ff; font-size:14px; margin-bottom:6px; }
+.info-row { display:flex; justify-content:space-between; padding:5px 0; font-size:13px; border-bottom:1px solid #1a1a2e; }
+.info-row .lbl { color:#8b949e; }
+.info-row .val { font-family:monospace; font-weight:bold; }
+.val.ok { color:#2ecc71; }
+.val.ng { color:#ff6b6b; }
+.error-card { background:#2a1a1a; border:1px solid #ff6b6b; border-radius:8px; padding:14px; }
+.error-card h4 { color:#ff6b6b; font-size:14px; margin-bottom:4px; }
+.error-card p { font-size:12px; color:#e6edf3; line-height:1.6; }
+.angle-slider { margin-top:8px; }
+.angle-slider label { font-size:12px; color:#8b949e; display:flex; justify-content:space-between; }
+.angle-slider input { width:100%; accent-color:#00d4ff; }
+.tip { font-size:11px; color:#666; margin-top:6px; }
+</style>
+</head>
+<body>
+<div class="header">
+  <h2>📏 卡尺搜索与余弦误差 — 拖动旋转卡尺观察测量误差</h2>
+  <p>真实宽度 = 10.00mm | 鼠标拖动卡尺旋转或拖动滑块改变角度</p>
+</div>
+<div class="main">
+  <div class="canvas-box">
+    <canvas id="mainCanvas" width="460" height="460"></canvas>
+  </div>
+  <div class="side">
+    <div class="info-card">
+      <h4>📊 实时测量数据</h4>
+      <div class="info-row"><span class="lbl">卡尺与边缘夹角</span><span class="val" id="angleVal" style="color:#00d4ff;">0.0°</span></div>
+      <div class="info-row"><span class="lbl">真实宽度</span><span class="val ok">10.00 mm</span></div>
+      <div class="info-row"><span class="lbl">测量值（像素→mm）</span><span class="val" id="measuredVal" style="color:#f39c12;">10.00 mm</span></div>
+      <div class="info-row"><span class="lbl">余弦误差</span><span class="val" id="errorVal" style="color:#ff6b6b;">0.00 mm</span></div>
+      <div class="info-row"><span class="lbl">误差百分比</span><span class="val" id="errorPct" style="color:#ff6b6b;">0.0%</span></div>
+    </div>
+    <div class="error-card" id="errorCard" style="display:none;">
+      <h4>⚠️ 余弦误差警告</h4>
+      <p id="errorMsg"></p>
+    </div>
+    <div class="angle-slider">
+      <label>卡尺旋转角度 <span id="sliderVal" style="color:#00d4ff;">0°</span></label>
+      <input type="range" id="angleSlider" min="-55" max="55" value="0" step="1">
+    </div>
+    <div class="tip">
+      💡 卡尺搜索方向必须<span style="color:#2ecc71;">垂直于</span>被测边缘。<br>
+      倾斜时：测量值 = 真实值 ÷ cos(θ)，<br>结果总是<span style="color:#ff6b6b;">偏大</span>！
+    </div>
+  </div>
+</div>
+<script>
+const canvas = document.getElementById('mainCanvas');
+const ctx = canvas.getContext('2d');
+const W=canvas.width, H=canvas.height;
+
+const trueWidth = 160; // pixels representing 10mm
+const pixelScale = 10/160; // mm per pixel
+const centerX = W/2, centerY = H/2;
+const edge1X = centerX - trueWidth/2;
+const edge2X = centerX + trueWidth/2;
+
+let angle = 0; // degrees
+let dragging = false;
+
+function draw() {
+  ctx.clearRect(0,0,W,H);
+
+  // Draw the two parallel edges (object boundaries)
+  const objTop = 60, objBot = H-60;
+  ctx.fillStyle = 'rgba(255,140,0,0.3)';
+  ctx.fillRect(edge1X, objTop, trueWidth, objBot-objTop);
+  ctx.strokeStyle = '#ff8c00';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(edge1X, objTop, trueWidth, objBot-objTop);
+
+  // Draw edge lines
+  ctx.strokeStyle = '#ff6b6b';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([8,4]);
+  ctx.beginPath(); ctx.moveTo(edge1X,objTop-20); ctx.lineTo(edge1X,objBot+20); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(edge2X,objTop-20); ctx.lineTo(edge2X,objBot+20); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Labels for edges
+  ctx.fillStyle = '#ff6b6b';
+  ctx.font = '13px "Microsoft YaHei"';
+  ctx.fillText('左边缘', edge1X-55, centerY);
+  ctx.fillText('右边缘', edge2X+8, centerY);
+
+  // True width arrow
+  ctx.strokeStyle = '#2ecc71';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(edge1X, objTop-35); ctx.lineTo(edge2X, objTop-35); ctx.stroke();
+  // arrow heads
+  ctx.beginPath(); ctx.moveTo(edge1X, objTop-35); ctx.lineTo(edge1X+8, objTop-40); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(edge1X, objTop-35); ctx.lineTo(edge1X+8, objTop-30); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(edge2X, objTop-35); ctx.lineTo(edge2X-8, objTop-40); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(edge2X, objTop-35); ctx.lineTo(edge2X-8, objTop-30); ctx.stroke();
+  ctx.fillStyle = '#2ecc71';
+  ctx.font = 'bold 13px "Microsoft YaHei"';
+  ctx.fillText('真实宽度 = 10.00mm', centerX-80, objTop-42);
+
+  // Draw caliper line rotated by angle
+  const rad = angle * Math.PI / 180;
+
+  if (Math.abs(angle) < 0.5) {
+    // Near vertical: caliper is horizontal line through center
+    ctx.strokeStyle = '#00d4ff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(edge1X, centerY);
+    ctx.lineTo(edge2X, centerY);
+    ctx.stroke();
+
+    // Dots at intersection
+    ctx.fillStyle = '#00d4ff';
+    ctx.beginPath(); ctx.arc(edge1X, centerY, 6, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(edge2X, centerY, 6, 0, Math.PI*2); ctx.fill();
+
+    // Perpendicular indicator
+    ctx.fillStyle = '#2ecc71';
+    ctx.font = 'bold 13px "Microsoft YaHei"';
+    ctx.fillText('✅ 垂直！', centerX-40, centerY+30);
+
+    document.getElementById('measuredVal').textContent = '10.00 mm';
+    document.getElementById('errorVal').textContent = '0.00 mm';
+    document.getElementById('errorPct').textContent = '0.0%';
+    document.getElementById('errorCard').style.display = 'none';
+  } else {
+    // Rotated caliper: line from (edge1X, y1) to (edge2X, y2)
+    // Caliper at angle θ from horizontal: y = centerY + tan(θ) * (x - centerX)
+    const cy1 = centerY + Math.tan(rad) * (edge1X - centerX);
+    const cy2 = centerY + Math.tan(rad) * (edge2X - centerX);
+    const clippedY1 = Math.max(objTop, Math.min(objBot, cy1));
+    const clippedY2 = Math.max(objTop, Math.min(objBot, cy2));
+
+    // Draw caliper line
+    ctx.strokeStyle = '#00d4ff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(edge1X, cy1);
+    ctx.lineTo(edge2X, cy2);
+    ctx.stroke();
+
+    // Dots
+    ctx.fillStyle = '#00d4ff';
+    ctx.beginPath(); ctx.arc(edge1X, cy1, 6, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(edge2X, cy2, 6, 0, Math.PI*2); ctx.fill();
+
+    // Measured distance (pixels)
+    const measuredPx = Math.sqrt((edge2X-edge1X)**2 + (cy2-cy1)**2);
+    const measuredMm = measuredPx * pixelScale;
+    const errorMm = measuredMm - 10;
+    const errorPct = (measuredMm / 10 - 1) * 100;
+
+    // Perpendicular line for reference
+    ctx.strokeStyle = 'rgba(46,204,113,0.3)';
+    ctx.setLineDash([4,4]);
+    ctx.beginPath();
+    ctx.moveTo(edge1X, centerY);
+    ctx.lineTo(edge2X, centerY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Warning
+    ctx.fillStyle = '#ff6b6b';
+    ctx.font = 'bold 13px "Microsoft YaHei"';
+    ctx.fillText('❌ 不垂直！余弦误差', centerX-80, centerY-40);
+
+    // Show "true" and "measured"
+    ctx.fillStyle = '#fff'; ctx.font = '11px "Microsoft YaHei"';
+    ctx.fillText('测量值: ' + measuredMm.toFixed(2) + 'mm (偏大!)', edge2X+10, (cy1+cy2)/2);
+
+    document.getElementById('measuredVal').textContent = measuredMm.toFixed(2) + ' mm';
+    document.getElementById('errorVal').textContent = '+'+errorMm.toFixed(2) + ' mm';
+    document.getElementById('errorPct').textContent = '+'+errorPct.toFixed(1) + '%';
+    document.getElementById('errorCard').style.display = 'block';
+    document.getElementById('errorMsg').textContent =
+      '卡尺倾斜 ' + Math.abs(angle).toFixed(0) + '°，测量值偏大了 ' + errorMm.toFixed(3) + 'mm（+' + errorPct.toFixed(1) + '%）。' +
+      '测量值 = 真实值 ÷ cos(' + Math.abs(angle).toFixed(0) + '°) = 10.00 ÷ ' + Math.cos(Math.abs(angle)*Math.PI/180).toFixed(3) + ' = ' + measuredMm.toFixed(2) + 'mm';
+  }
+
+  // Angle annotation
+  document.getElementById('angleVal').textContent = angle.toFixed(1) + '°';
+  document.getElementById('sliderVal').textContent = angle + '°';
+}
+
+// Mouse drag to rotate
+canvas.addEventListener('mousedown', (e) => {
+  dragging = true;
+});
+canvas.addEventListener('mouseup', () => { dragging = false; });
+canvas.addEventListener('mouseleave', () => { dragging = false; });
+canvas.addEventListener('mousemove', (e) => {
+  if (!dragging) return;
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+  // Convert mouse position to angle
+  const dx = mx - centerX;
+  const dy = centerY - my; // inverted Y
+  let a = Math.atan2(dx, dy) * 180 / Math.PI;
+  a = Math.max(-55, Math.min(55, a));
+  angle = a;
+  document.getElementById('angleSlider').value = Math.round(a);
+  draw();
+});
+
+document.getElementById('angleSlider').addEventListener('input', function() {
+  angle = parseInt(this.value);
+  draw();
+});
+
+draw();
+</script>
+</body>
+</html>

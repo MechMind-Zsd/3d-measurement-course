@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>第4课 课后练习</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:"Microsoft YaHei",sans-serif;background:#0d1117;color:#e6edf3;padding:16px;overflow-y:auto}
+h3{color:#00d4ff;margin:14px 0 8px;font-size:15px}
+.q-block{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:12px 14px;margin-bottom:12px}
+.q-title{font-weight:bold;margin-bottom:4px;font-size:13px}
+.q-text{color:#b0b8c0;font-size:12px;margin-bottom:6px}
+.choice{margin:3px 0;font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;padding:3px 6px;border-radius:4px}
+.choice:hover{background:#1c2433}
+.choice input{accent-color:#00d4ff}
+.feedback{margin-top:6px;font-size:11px;padding:6px 10px;border-radius:4px;display:none}
+.feedback.show{display:block}
+.feedback.ok{background:#1a2a1a;color:#2ecc71}
+.feedback.ng{background:#2a1a1a;color:#ff6b6b}
+.btn-row{display:flex;gap:8px;margin-top:8px}
+.btn{padding:8px 18px;border:1px solid #30363d;border-radius:6px;background:#161b22;color:#e6edf3;cursor:pointer;font-size:12px}
+.btn:hover{background:#1c2433;border-color:#58a6ff}
+.btn.primary{background:#1a3a5c;border-color:#00d4ff;color:#fff}
+.score{text-align:center;font-size:14px;margin:10px 0;display:none}
+.score.show{display:block}
+.score .pct{color:#00d4ff;font-weight:bold;font-size:22px}
+.answer-ref{background:#1a1a2e;border:1px solid #30363d;border-radius:6px;padding:10px;margin:8px 0;font-size:12px;cursor:pointer;color:#8b949e}
+.answer-ref .ref-content{display:none;margin-top:6px;color:#58a6ff;line-height:1.6}
+.answer-ref.open .ref-content{display:block}
+.answer-ref:hover{color:#e6edf3}
+</style>
+</head>
+<body>
+<h3>📝 第4课：相机选型与光源选型 — 课后练习</h3>
+
+<div class="q-block">
+  <div class="q-title">第 1 题（单选）</div>
+  <div class="q-text">为什么精密尺寸测量必须用远心镜头而不能用 FA 镜头？</div>
+  <label class="choice"><input type="radio" name="q1" value="0"> 远心镜头更便宜</label>
+  <label class="choice"><input type="radio" name="q1" value="1"> 远心镜头放大倍率恒定，消除近大远小的透视畸变</label>
+  <label class="choice"><input type="radio" name="q1" value="2"> FA 镜头拍不出清晰的图像</label>
+  <div class="feedback" id="fb1"></div>
+</div>
+
+<div class="q-block">
+  <div class="q-title">第 2 题 a 小题</div>
+  <div class="q-text">测量金属垫片外径 → 最适合哪种光源？</div>
+  <label class="choice"><input type="radio" name="q2a" value="0"> 环形光</label>
+  <label class="choice"><input type="radio" name="q2a" value="1"> 背光</label>
+  <label class="choice"><input type="radio" name="q2a" value="2"> 同轴光</label>
+  <label class="choice"><input type="radio" name="q2a" value="3"> 穹顶光</label>
+  <div class="feedback" id="fb2a"></div>
+</div>
+
+<div class="q-block">
+  <div class="q-title">第 2 题 b 小题</div>
+  <div class="q-text">检测抛光手机壳表面划痕 → 最适合哪种光源？</div>
+  <label class="choice"><input type="radio" name="q2b" value="0"> 背光</label>
+  <label class="choice"><input type="radio" name="q2b" value="1"> 同轴光</label>
+  <label class="choice"><input type="radio" name="q2b" value="2"> 环形光</label>
+  <div class="feedback" id="fb2b"></div>
+</div>
+
+<div class="q-block">
+  <div class="q-title">第 2 题 c 小题</div>
+  <div class="q-text">读取药盒上的生产日期 → 最适合哪种光源？</div>
+  <label class="choice"><input type="radio" name="q2c" value="0"> 同轴光</label>
+  <label class="choice"><input type="radio" name="q2c" value="1"> 背光</label>
+  <label class="choice"><input type="radio" name="q2c" value="2"> 环形光</label>
+  <div class="feedback" id="fb2c"></div>
+</div>
+
+<div class="q-block">
+  <div class="q-title">第 2 题 d 小题</div>
+  <div class="q-text">检测曲面金属零件的表面缺陷 → 最适合哪种光源？</div>
+  <label class="choice"><input type="radio" name="q2d" value="0"> 背光</label>
+  <label class="choice"><input type="radio" name="q2d" value="1"> 穹顶光</label>
+  <label class="choice"><input type="radio" name="q2d" value="2"> 低角度条形光</label>
+  <div class="feedback" id="fb2d"></div>
+</div>
+
+<div class="q-block">
+  <div class="q-title">第 3 题（计算题）</div>
+  <div class="q-text">传感器 2/3"（8.8mm 宽），WD=200mm，FOV宽=80mm。需要多大焦距？</div>
+  <label class="choice"><input type="radio" name="q3" value="0"> 约 22mm → 选市售 25mm</label>
+  <label class="choice"><input type="radio" name="q3" value="1"> 约 8mm → 选市售 8mm</label>
+  <label class="choice"><input type="radio" name="q3" value="2"> 约 35mm → 选市售 35mm</label>
+  <div class="feedback" id="fb3"></div>
+</div>
+
+<div class="answer-ref" onclick="this.classList.toggle('open')">
+  📖 进阶题第4题参考答案（点击展开）
+  <div class="ref-content">方案：① 精密尺寸用远心镜头(精度±0.02mm) → ② FOV ≈ 70mm(零件60+余量10) → ③ 像素当量=0.08mm/5px=0.016mm/px，分辨率=70/0.016≈4375px → ④ 选1"传感器(4096px,像素当量≈0.017,0.08mm缺陷≈4.7px OK) → ⑤ 外径用背光、表面缺陷用穹顶光或同轴光。</div>
+</div>
+
+<div class="btn-row">
+  <button class="btn primary" onclick="checkL04()">✅ 提交答案</button>
+  <button class="btn" onclick="resetL04()">🔄 重做</button>
+</div>
+<div class="score" id="score04"><span class="pct" id="pct04">0%</span></div>
+
+<script>
+function checkL04(){
+  let correct=0,total=7;
+  const fb=(id,t,ok)=>{const e=document.getElementById(id);e.textContent=t;e.className='feedback show '+(ok?'ok':'ng');if(ok)correct++;};
+
+  const q1=document.querySelector('input[name="q1"]:checked');
+  fb('fb1',q1&&+q1.value===1?'✅ 正确！远心镜头放大倍率恒定，消除透视畸变。':'❌ 远心镜头放大倍率恒定、消除透视畸变，是精密测量的前提。',!!(q1&&+q1.value===1));
+
+  const q2a=document.querySelector('input[name="q2a"]:checked');
+  fb('fb2a',q2a&&+q2a.value===1?'✅ 正确！尺寸测量首选背光（轮廓最锐利）。':'❌ 尺寸测量首选背光，边缘刀切般锐利。',!!(q2a&&+q2a.value===1));
+
+  const q2b=document.querySelector('input[name="q2b"]:checked');
+  fb('fb2b',q2b&&+q2b.value===1?'✅ 正确！同轴光→平整区亮，划痕区暗。':'❌ 正确答案是同轴光（抛光表面反光均匀，划痕处反光异常变暗）。',!!(q2b&&+q2b.value===1));
+
+  const q2c=document.querySelector('input[name="q2c"]:checked');
+  fb('fb2c',q2c&&+q2c.value===2?'✅ 正确！字符识别用环形光均匀照明。':'❌ 正确答案是环形光（均匀照明、字符清晰）。',!!(q2c&&+q2c.value===2));
+
+  const q2d=document.querySelector('input[name="q2d"]:checked');
+  fb('fb2d',q2d&&(+q2d.value===1||+q2d.value===2)?(q2d&&+q2d.value===1?'✅ 穹顶光是正确选择之一！均匀照明。':(!q2d?'':'✅ 低角度光也是好选择（凸起强反光）。但穹顶光更适合曲面均匀照明。')):'❌ 正确答案是穹顶光（曲面均匀照明、消除反光斑）。',!!(q2d&&+q2d.value===1));
+
+  const q3=document.querySelector('input[name="q3"]:checked');
+  fb('fb3',q3&&+q3.value===0?'✅ 正确！f=(200×8.8)/80=22mm，选25mm。':'❌ f=(200×8.8)/80=22.0mm，选择最接近的市售焦距25mm。',!!(q3&&+q3.value===0));
+
+  document.getElementById('score04').classList.add('show');
+  document.getElementById('pct04').textContent=Math.round(correct/total*100)+'% ('+correct+'/'+total+')';
+}
+function resetL04(){
+  document.querySelectorAll('input[type="radio"]').forEach(r=>r.checked=false);
+  document.querySelectorAll('.feedback').forEach(f=>f.className='feedback');
+  document.getElementById('score04').classList.remove('show');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>五种工业光源效果对比</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:"Microsoft YaHei","PingFang SC",sans-serif; background:#0d1117; color:#e6edf3; display:flex; flex-direction:column; height:100vh; overflow:hidden; }
+.header { text-align:center; padding:10px 16px; background:#161b22; border-bottom:1px solid #30363d; }
+.header h2 { font-size:17px; margin-bottom:2px; }
+.header p { font-size:12px; color:#8b949e; }
+.main { flex:1; display:flex; }
+.sidebar { width:150px; background:#161b22; border-right:1px solid #30363d; padding:10px; display:flex; flex-direction:column; gap:5px; }
+.light-btn { padding:10px 8px; border:2px solid #30363d; border-radius:8px; background:#0d1117; color:#e6edf3; cursor:pointer; font-size:12px; text-align:left; transition:all 0.2s; }
+.light-btn:hover { border-color:#58a6ff; background:#1c2433; }
+.light-btn.active { border-color:#00d4ff; background:#0f2b3b; }
+.light-btn .icon { font-size:20px; display:block; }
+.light-btn .name { font-weight:bold; display:block; margin-top:2px; }
+.light-btn .brief { font-size:10px; color:#8b949e; display:block; }
+.viewer { flex:1; display:flex; flex-direction:column; padding:16px; }
+.scene-row { display:flex; gap:16px; flex:1; }
+.scene { flex:1; display:flex; flex-direction:column; align-items:center; }
+.scene h4 { font-size:13px; margin-bottom:6px; color:#8b949e; }
+.scene canvas { border:1px solid #30363d; border-radius:6px; background:#12171d; }
+.effect-label { font-size:11px; margin-top:4px; color:#58a6ff; }
+.desc-panel { background:#161b22; border:1px solid #30363d; border-radius:8px; padding:12px; margin-top:10px; }
+.desc-panel h4 { color:#00d4ff; margin-bottom:4px; font-size:14px; }
+.desc-panel p { font-size:12px; color:#8b949e; line-height:1.6; }
+.desc-panel .scene-tag { display:inline-block; padding:2px 8px; border-radius:4px; font-size:11px; margin:2px 4px 2px 0; }
+.scene-tag.ok { background:#1a3a2a; color:#2ecc71; }
+.scene-tag.no { background:#3a1a1a; color:#ff6b6b; }
+</style>
+</head>
+<body>
+<div class="header">
+  <h2>💡 五种工业光源打光效果对比</h2>
+  <p>切换左侧光源，观察同一金属零件（带划痕和字符）在不同光源下的成像效果</p>
+</div>
+<div class="main">
+  <div class="sidebar" id="sidebar"></div>
+  <div class="viewer">
+    <div class="scene-row">
+      <div class="scene">
+        <h4>🔧 打光场景（侧视图）</h4>
+        <canvas id="sceneCanvas" width="300" height="240"></canvas>
+      </div>
+      <div class="scene">
+        <h4>📷 相机看到的图像（灰度图）</h4>
+        <canvas id="imageCanvas" width="300" height="240"></canvas>
+        <div class="effect-label" id="effectLabel"></div>
+      </div>
+    </div>
+    <div class="desc-panel" id="descPanel"></div>
+  </div>
+</div>
+<script>
+const lights = [
+  { id:'ring', icon:'💍', name:'环形光', brief:'通用表面照明', ok:['表面检测','字符识别','定位'], no:['高反光表面','需凹凸对比'], color:'#f0f0f0', angle:45, type:'ring', desc:'正面斜射。物体表面均匀照亮，凹陷处产生阴影。最通用的打光方式。' },
+  { id:'back', icon:'💡', name:'背光', brief:'轮廓/尺寸测量', ok:['尺寸测量','孔洞检测','液位检测'], no:['表面缺陷检测','表面纹理'], color:'#ffffff', angle:180, type:'back', desc:'物体在相机和光源之间，形成黑色剪影。边缘极其锐利，是尺寸测量的首选。' },
+  { id:'coax', icon:'🪞', name:'同轴光', brief:'镜面/抛光表面', ok:['镜面检测','划痕','芯片检测'], no:['粗糙表面','曲面物体'], color:'#e8f0ff', angle:0, type:'coax', desc:'光线与镜头同轴。平整表面反光回相机(亮)，倾斜/缺陷处反光偏离(暗)。' },
+  { id:'dome', icon:'🏟️', name:'穹顶光', brief:'曲面/反光物体', ok:['曲面零件','铝箔袋','消反光'], no:['需阴影对比','纹理检测'], color:'#fafafa', angle:'diffuse', type:'dome', desc:'半球穹顶内壁反射，光线从四面八方均匀照射。无阴影，无反光斑。' },
+  { id:'low', icon:'〰️', name:'低角度光', brief:'划痕/刻印检测', ok:['划痕检测','刻印/文字','边缘增强'], no:['均匀照明','颜色检测'], color:'#ffe0c0', angle:10, type:'low', desc:'光从极低角度(几乎平行表面)照射。平整表面暗，凸起/划痕/边缘产生强反光。' },
+];
+let active = 'ring';
+const lightsMap = {};
+lights.forEach(l => lightsMap[l.id] = l);
+
+function buildSidebar() {
+  const sb = document.getElementById('sidebar');
+  lights.forEach(l => {
+    const btn = document.createElement('button');
+    btn.className = 'light-btn' + (l.id===active?' active':'');
+    btn.innerHTML = `<span class="icon">${l.icon}</span><span class="name">${l.name}</span><span class="brief">${l.brief}</span>`;
+    btn.onclick = () => { active=l.id; updateAll(); };
+    sb.appendChild(btn);
+  });
+}
+buildSidebar();
+
+const sCvs = document.getElementById('sceneCanvas');
+const iCvs = document.getElementById('imageCanvas');
+const sCtx = sCvs.getContext('2d');
+const iCtx = iCvs.getContext('2d');
+const sW=sCvs.width, sH=sCvs.height, iW=iCvs.width, iH=iCvs.height;
+
+function drawScene(light) {
+  const ctx = sCtx;
+  ctx.clearRect(0,0,sW,sH);
+  const partX=90, partY=128, partW=120, partH=40;
+
+  // Camera
+  ctx.fillStyle='#404860';
+  ctx.fillRect(135,8,50,22);
+  ctx.fillStyle='#fff'; ctx.font='11px "Microsoft YaHei"';
+  ctx.fillText('📷 相机',139,23);
+
+  // Camera lens line downward
+  ctx.strokeStyle='rgba(255,255,255,0.2)';
+  ctx.setLineDash([3,6]);
+  ctx.beginPath(); ctx.moveTo(155,30); ctx.lineTo(155,65); ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.fillStyle=light.color;
+  ctx.strokeStyle='#ffd700';
+  ctx.lineWidth=2;
+
+  if (light.type==='ring') {
+    ctx.fillStyle='#ffe8a0';
+    ctx.beginPath(); ctx.arc(155,58,24,Math.PI,0); ctx.fill();
+    ctx.strokeStyle='#ffa500'; ctx.beginPath(); ctx.arc(155,58,24,Math.PI,0); ctx.stroke();
+    ctx.fillStyle='#fff'; ctx.font='9px "Microsoft YaHei"'; ctx.fillText('环形光',165,56);
+    for (let a=-50; a<=50; a+=25) {
+      const rad=a*Math.PI/180;
+      ctx.strokeStyle='rgba(255,200,50,0.3)';
+      ctx.beginPath(); ctx.moveTo(155+20*Math.cos(rad),58+20*Math.sin(rad));
+      ctx.lineTo(155+65*Math.cos(rad),142); ctx.stroke();
+    }
+  } else if (light.type==='back') {
+    ctx.fillStyle='#ffffff';
+    ctx.fillRect(70,170,160,25);
+    ctx.strokeStyle='#aaa'; ctx.lineWidth=1; ctx.strokeRect(70,170,160,25);
+    ctx.fillStyle='#333'; ctx.font='10px "Microsoft YaHei"'; ctx.fillText('背光面板',115,187);
+    ctx.strokeStyle='rgba(255,255,255,0.2)';
+    for (let x=100; x<=200; x+=30) {
+      ctx.beginPath(); ctx.moveTo(x,170); ctx.lineTo(x,110); ctx.stroke();
+    }
+  } else if (light.type==='coax') {
+    ctx.fillStyle='#d0e0ff';
+    ctx.fillRect(132,42,18,50);
+    ctx.strokeStyle='#888'; ctx.lineWidth=1; ctx.strokeRect(132,42,18,50);
+    ctx.fillStyle='#333'; ctx.font='9px "Microsoft YaHei"'; ctx.fillText('同轴',128,60);
+    ctx.strokeStyle='rgba(150,200,255,0.5)'; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.moveTo(115,75); ctx.lineTo(175,50); ctx.stroke();
+    ctx.fillStyle='rgba(150,200,255,0.2)'; ctx.fillRect(115,50,60,3);
+    ctx.strokeStyle='rgba(150,200,255,0.4)';
+    ctx.beginPath(); ctx.moveTo(140,75); ctx.lineTo(145,65); ctx.lineTo(145,142); ctx.stroke();
+  } else if (light.type==='dome') {
+    ctx.strokeStyle='#aaa';
+    ctx.beginPath(); ctx.arc(155,85,55,Math.PI*1.1,Math.PI*1.9); ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,0.1)'; ctx.fill();
+    ctx.fillStyle='#ccc'; ctx.font='9px "Microsoft YaHei"'; ctx.fillText('穹顶',105,85);
+    for (let a=-60; a<=60; a+=30) {
+      const rad=(a+90)*Math.PI/180;
+      ctx.strokeStyle='rgba(255,255,255,0.15)';
+      ctx.beginPath(); ctx.moveTo(155+50*Math.cos(rad),85+50*Math.sin(rad));
+      ctx.lineTo(155,140); ctx.stroke();
+    }
+  } else if (light.type==='low') {
+    ctx.fillStyle='#ffe8a0';
+    ctx.fillRect(5,170,50,12);
+    ctx.strokeStyle='#ffa500'; ctx.lineWidth=1; ctx.strokeRect(5,170,50,12);
+    ctx.fillStyle='#333'; ctx.font='9px "Microsoft YaHei"'; ctx.fillText('条形光',8,180);
+    ctx.fillStyle='#ffe8a0';
+    ctx.fillRect(245,170,50,12);
+    ctx.strokeStyle='#ffa500'; ctx.strokeRect(245,170,50,12);
+    ctx.fillStyle='#333'; ctx.fillText('条形光',248,180);
+    ctx.strokeStyle='rgba(255,200,50,0.4)';
+    ctx.beginPath(); ctx.moveTo(55,176); ctx.lineTo(115,145); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(245,176); ctx.lineTo(185,145); ctx.stroke();
+  }
+
+  // Object: metal part with scratch and text
+  const g=ctx.createLinearGradient(partX,partY,partX,partY+partH);
+  g.addColorStop(0,'#8899aa'); g.addColorStop(0.3,'#aabbcc'); g.addColorStop(0.5,'#99aabb');
+  g.addColorStop(0.7,'#aabbcc'); g.addColorStop(1,'#8899aa');
+  ctx.fillStyle=g;
+  ctx.fillRect(partX,partY,partW,partH);
+  ctx.strokeStyle='#666'; ctx.lineWidth=1; ctx.strokeRect(partX,partY,partW,partH);
+
+  // Scratch on object
+  ctx.strokeStyle='#445'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(125,138); ctx.lineTo(128,152); ctx.stroke();
+
+  // Text on object
+  ctx.fillStyle='#334'; ctx.font='9px sans-serif'; ctx.fillText('ABC-123',145,155);
+
+  // Label
+  ctx.fillStyle='#fff'; ctx.font='10px "Microsoft YaHei"'; ctx.fillText('金属零件',partX,partY-3);
+  ctx.fillStyle='#ff6b6b'; ctx.font='8px "Microsoft YaHei"'; ctx.fillText('划痕 →',120,145);
+}
+
+function drawImage(light) {
+  const ctx = iCtx;
+  ctx.clearRect(0,0,iW,iH);
+  const imgX=50, imgY=65, imgW=200, imgH=70;
+
+  if (light.type==='ring') {
+    const g=ctx.createLinearGradient(imgX,imgY,imgX,imgY+imgH);
+    g.addColorStop(0,'#c0c8d0'); g.addColorStop(0.3,'#d8e0e8'); g.addColorStop(0.5,'#d0d8e0');
+    g.addColorStop(0.7,'#d8e0e8'); g.addColorStop(1,'#c0c8d0');
+    ctx.fillStyle=g; ctx.fillRect(imgX,imgY,imgW,imgH);
+    ctx.strokeStyle='#556'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(imgX+85,imgY+22); ctx.lineTo(imgX+95,imgY+48); ctx.stroke();
+    ctx.fillStyle='#334'; ctx.font='12px sans-serif'; ctx.fillText('ABC-123',imgX+108,imgY+52);
+    ctx.fillStyle='#58a6ff'; ctx.font='9px "Microsoft YaHei"';
+    ctx.fillText('✓ 表面均匀，划痕和字符都可见',imgX,imgY-8);
+  } else if (light.type==='back') {
+    ctx.fillStyle='#111'; ctx.fillRect(imgX,imgY,imgW,imgH);
+    ctx.fillStyle='rgba(0,0,0,0.9)'; ctx.fillRect(imgX,imgY,imgW,imgH);
+    ctx.strokeStyle='#fff'; ctx.lineWidth=3;
+    ctx.strokeRect(imgX,imgY,imgW,imgH);
+    ctx.fillStyle='#58a6ff'; ctx.font='9px "Microsoft YaHei"';
+    ctx.fillText('✓ 轮廓极其清晰！但表面特征不可见',imgX,imgY-8);
+  } else if (light.type==='coax') {
+    const g=ctx.createLinearGradient(imgX,imgY,imgX,imgY+imgH);
+    g.addColorStop(0,'#e0e8f0'); g.addColorStop(0.3,'#f8fcff'); g.addColorStop(0.5,'#f0f4f8');
+    g.addColorStop(0.7,'#f8fcff'); g.addColorStop(1,'#e0e8f0');
+    ctx.fillStyle=g; ctx.fillRect(imgX,imgY,imgW,imgH);
+    ctx.strokeStyle='#334'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(imgX+85,imgY+22); ctx.lineTo(imgX+95,imgY+48); ctx.stroke();
+    ctx.fillStyle='#889'; ctx.font='12px sans-serif'; ctx.fillText('ABC-123',imgX+108,imgY+52);
+    ctx.fillStyle='#58a6ff'; ctx.font='9px "Microsoft YaHei"';
+    ctx.fillText('✓ 划痕非常明显(暗区)！平整区极亮',imgX,imgY-8);
+  } else if (light.type==='dome') {
+    const g=ctx.createLinearGradient(imgX,imgY,imgX,imgY+imgH);
+    g.addColorStop(0,'#d8e0e8'); g.addColorStop(0.5,'#e0e8f0'); g.addColorStop(1,'#d8e0e8');
+    ctx.fillStyle=g; ctx.fillRect(imgX,imgY,imgW,imgH);
+    ctx.strokeStyle='#aab'; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.moveTo(imgX+85,imgY+22); ctx.lineTo(imgX+95,imgY+48); ctx.stroke();
+    ctx.fillStyle='#556'; ctx.font='12px sans-serif'; ctx.fillText('ABC-123',imgX+108,imgY+52);
+    ctx.fillStyle='#58a6ff'; ctx.font='9px "Microsoft YaHei"';
+    ctx.fillText('✓ 极度均匀，无阴影无反光斑',imgX,imgY-8);
+  } else if (light.type==='low') {
+    const g=ctx.createLinearGradient(imgX,imgY,imgX,imgY+imgH);
+    g.addColorStop(0,'#8899a0'); g.addColorStop(1,'#708090');
+    ctx.fillStyle=g; ctx.fillRect(imgX,imgY,imgW,imgH);
+    ctx.strokeStyle='#ffe'; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.moveTo(imgX+85,imgY+22); ctx.lineTo(imgX+95,imgY+48); ctx.stroke();
+    ctx.strokeStyle='rgba(255,255,200,0.4)'; ctx.lineWidth=5;
+    ctx.beginPath(); ctx.moveTo(imgX+85,imgY+22); ctx.lineTo(imgX+95,imgY+48); ctx.stroke();
+    ctx.strokeStyle='rgba(255,255,200,0.6)'; ctx.lineWidth=2;
+    ctx.strokeRect(imgX,imgY,imgW,imgH);
+    ctx.fillStyle='#58a6ff'; ctx.font='9px "Microsoft YaHei"';
+    ctx.fillText('✓ 划痕发光！边缘清晰！背景暗',imgX,imgY-8);
+  }
+}
+
+function updateAll() {
+  const light = lightsMap[active];
+  drawScene(light);
+  drawImage(light);
+
+  document.querySelectorAll('.light-btn').forEach(b => {
+    b.classList.toggle('active', b.querySelector('.name').textContent === light.name);
+  });
+
+  const dp = document.getElementById('descPanel');
+  dp.innerHTML = `
+    <h4>${light.icon} ${light.name} — ${light.brief}</h4>
+    <p>${light.desc}</p>
+    <p>
+      ${light.ok.map(t=>`<span class="scene-tag ok">✅ ${t}</span>`).join('')}
+      ${light.no.map(t=>`<span class="scene-tag no">❌ ${t}</span>`).join('')}
+    </p>`;
+
+  document.getElementById('effectLabel').textContent = '光源：' + light.name;
+}
+
+updateAll();
+</script>
+</body>
+</html>

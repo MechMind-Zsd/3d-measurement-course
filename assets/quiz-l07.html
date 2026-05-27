@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>第7课 课后练习</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:"Microsoft YaHei",sans-serif;background:#0d1117;color:#e6edf3;padding:16px;overflow-y:auto}
+h3{color:#00d4ff;margin:14px 0 8px;font-size:15px}
+.q-block{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:12px 14px;margin-bottom:12px}
+.q-title{font-weight:bold;margin-bottom:4px;font-size:13px}
+.q-text{color:#b0b8c0;font-size:12px;margin-bottom:6px}
+.choice{margin:3px 0;font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;padding:3px 6px;border-radius:4px}
+.choice:hover{background:#1c2433}
+.choice input{accent-color:#00d4ff}
+.feedback{margin-top:6px;font-size:11px;padding:6px 10px;border-radius:4px;display:none}
+.feedback.show{display:block}
+.feedback.ok{background:#1a2a1a;color:#2ecc71}
+.feedback.ng{background:#2a1a1a;color:#ff6b6b}
+.btn-row{display:flex;gap:8px;margin-top:8px}
+.btn{padding:8px 18px;border:1px solid #30363d;border-radius:6px;background:#161b22;color:#e6edf3;cursor:pointer;font-size:12px}
+.btn:hover{background:#1c2433;border-color:#58a6ff}
+.btn.primary{background:#1a3a5c;border-color:#00d4ff;color:#fff}
+.score{text-align:center;font-size:14px;margin:10px 0;display:none}
+.score.show{display:block}
+.score .pct{color:#00d4ff;font-weight:bold;font-size:22px}
+.answer-ref{background:#1a1a2e;border:1px solid #30363d;border-radius:6px;padding:10px;margin:8px 0;font-size:12px;cursor:pointer;color:#8b949e}
+.answer-ref .ref-content{display:none;margin-top:6px;color:#58a6ff;line-height:1.6}
+.answer-ref.open .ref-content{display:block}
+.answer-ref:hover{color:#e6edf3}
+</style>
+</head>
+<body>
+<h3>📝 第7课：尺寸测量实战 — 课后练习</h3>
+
+<div class="q-block">
+  <div class="q-title">第 1 题（单选）</div>
+  <div class="q-text">正面光照下测量一个孔的内径，从孔内到孔壁（暗→亮），边缘极性应该设为？</div>
+  <label class="choice"><input type="radio" name="q1" value="0"> 亮→暗</label>
+  <label class="choice"><input type="radio" name="q1" value="1"> 暗→亮</label>
+  <label class="choice"><input type="radio" name="q1" value="2"> 两者都一样</label>
+  <div class="feedback" id="fb1"></div>
+</div>
+
+<div class="q-block">
+  <div class="q-title">第 2 题 a 小题</div>
+  <div class="q-text">测量槽宽 → 用什么测量类型？</div>
+  <label class="choice"><input type="radio" name="q2a" value="0"> 点到点（两条边缘之间）</label>
+  <label class="choice"><input type="radio" name="q2a" value="1"> 线到线（两条直线之间）</label>
+  <label class="choice"><input type="radio" name="q2a" value="2"> 点到线</label>
+  <div class="feedback" id="fb2a"></div>
+</div>
+
+<div class="q-block">
+  <div class="q-title">第 2 题 b 小题</div>
+  <div class="q-text">测量圆孔直径 → 用什么测量类型？</div>
+  <label class="choice"><input type="radio" name="q2b" value="0"> 点到点</label>
+  <label class="choice"><input type="radio" name="q2b" value="1"> 圆拟合（拟合圆后得半径×2）</label>
+  <label class="choice"><input type="radio" name="q2b" value="2"> 线到线</label>
+  <div class="feedback" id="fb2b"></div>
+</div>
+
+<div class="q-block">
+  <div class="q-title">第 2 题 c 小题</div>
+  <div class="q-text">测量两个平行边之间的距离 → 用什么测量类型？</div>
+  <label class="choice"><input type="radio" name="q2c" value="0"> 点到线</label>
+  <label class="choice"><input type="radio" name="q2c" value="1"> 线到线</label>
+  <label class="choice"><input type="radio" name="q2c" value="2"> 圆拟合</label>
+  <div class="feedback" id="fb2c"></div>
+</div>
+
+<div class="q-block">
+  <div class="q-title">第 3 题（计算题）</div>
+  <div class="q-text">10次测量平均像素=120.3px，像素当量=0.05mm/px，实际尺寸=6.015mm。公差 6.00±0.05mm（即 5.95~6.05）。零件合格吗？</div>
+  <label class="choice"><input type="radio" name="q3" value="0"> 合格 (OK)</label>
+  <label class="choice"><input type="radio" name="q3" value="1"> 不合格 (NG)</label>
+  <div class="feedback" id="fb3"></div>
+</div>
+
+<div class="btn-row">
+  <button class="btn primary" onclick="checkL07()">✅ 提交答案</button>
+  <button class="btn" onclick="resetL07()">🔄 重做</button>
+</div>
+<div class="score" id="score07"><span class="pct" id="pct07">0%</span></div>
+
+<script>
+function checkL07(){
+  let c=0,t=5;
+  const fb=(id,txt,ok)=>{const e=document.getElementById(id);e.textContent=txt;e.className='feedback show '+(ok?'ok':'ng');if(ok)c++;};
+  const q1=document.querySelector('input[name="q1"]:checked');
+  fb('fb1',q1&&+q1.value===1?'✅ 正确！正面光下孔内暗、孔壁亮，是"暗→亮"跳变。':'❌ 孔内暗、孔壁亮 → 极性为"暗→亮"。',!!(q1&&+q1.value===1));
+  const q2a=document.querySelector('input[name="q2a"]:checked');
+  fb('fb2a',q2a&&(+q2a.value===0||+q2a.value===1)?(q2a&&+q2a.value===0?'✅ 槽宽=两个边缘点之间距离，用"点到点"。':'✅ 也可以用线到线，但点到点更简单直接。'):'❌ 槽宽=两条边缘之间的距离，用"点到点"。',!!(q2a&&(+q2a.value===0||+q2a.value===1)));
+  const q2b=document.querySelector('input[name="q2b"]:checked');
+  fb('fb2b',q2b&&+q2b.value===1?'✅ 正确！圆拟合找圆心+半径，自动算出直径。':'❌ 测圆孔直径要用圆拟合（拟合出圆心和半径）。',!!(q2b&&+q2b.value===1));
+  const q2c=document.querySelector('input[name="q2c"]:checked');
+  fb('fb2c',q2c&&+q2c.value===1?'✅ 正确！两平行边→线到线。':'❌ 两平行边之间的距离用"线到线"。',!!(q2c&&+q2c.value===1));
+  const q3=document.querySelector('input[name="q3"]:checked');
+  fb('fb3',q3&&+q3.value===0?'✅ 正确！6.015mm 在 5.95~6.05 范围内，合格。':'❌ 6.015mm 在 5.95~6.05mm 范围内，合格！注意：虽然接近上限，但仍在公差范围内。',!!(q3&&+q3.value===0));
+  document.getElementById('score07').classList.add('show');
+  document.getElementById('pct07').textContent=Math.round(c/t*100)+'% ('+c+'/'+t+')';
+}
+function resetL07(){
+  document.querySelectorAll('input[type="radio"]').forEach(r=>r.checked=false);
+  document.querySelectorAll('.feedback').forEach(f=>f.className='feedback');
+  document.getElementById('score07').classList.remove('show');
+}
+</script>
+</body>
+</html>

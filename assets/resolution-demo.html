@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>分辨率与像素当量 — 可视化演示</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:"Microsoft YaHei","PingFang SC",sans-serif; background:#0d1117; color:#e6edf3; display:flex; flex-direction:column; height:100vh; overflow:hidden; }
+.header { text-align:center; padding:10px; background:#161b22; }
+.header h2 { font-size:17px; }
+.header p { font-size:12px; color:#8b949e; }
+.main { flex:1; display:flex; gap:12px; padding:12px; }
+.panel { flex:1; display:flex; flex-direction:column; align-items:center; }
+.panel h4 { font-size:13px; color:#8b949e; margin-bottom:4px; }
+canvas { border:1px solid #30363d; border-radius:4px; background:#000; }
+.control { width:280px; background:#161b22; border:1px solid #30363d; border-radius:8px; padding:14px; display:flex; flex-direction:column; gap:10px; }
+.control h4 { color:#00d4ff; }
+.ctrl-row { display:flex; flex-direction:column; gap:4px; }
+.ctrl-row label { font-size:12px; color:#8b949e; display:flex; justify-content:space-between; }
+.ctrl-row input { width:100%; accent-color:#00d4ff; }
+.res-btn { padding:8px 12px; border:2px solid #30363d; border-radius:6px; background:#0d1117; color:#e6edf3; cursor:pointer; font-size:12px; transition:0.2s; }
+.res-btn:hover { border-color:#58a6ff; }
+.res-btn.active { border-color:#00d4ff; background:#0f2b3b; }
+.info-bar { margin-top:4px; font-size:11px; text-align:center; }
+.pixel-rule-info { font-size:10px; color:#f39c12; margin-top:4px; }
+</style>
+</head>
+<body>
+<div class="header">
+  <h2>🔍 分辨率与像素当量 — 切换分辨率观察像素化效果</h2>
+  <p>同一个 20mm × 20mm 的物体，不同分辨率下像素颗粒大小不同。牢记"3~5像素原则"！</p>
+</div>
+<div class="main">
+  <div class="panel">
+    <h4 id="resTitle">分辨率: 320×320 | 像素当量: 0.0625mm/px</h4>
+    <canvas id="mainCanvas" width="320" height="320"></canvas>
+  </div>
+  <div class="panel">
+    <h4>🔬 放大视图（显示像素颗粒）</h4>
+    <canvas id="zoomCanvas" width="320" height="320"></canvas>
+    <div class="pixel-rule-info" id="pixelRule"></div>
+  </div>
+  <div class="control">
+    <h4>🎮 切换分辨率</h4>
+    <button class="res-btn active" data-res="80">80×80 (粗)</button>
+    <button class="res-btn" data-res="160">160×160</button>
+    <button class="res-btn" data-res="320">320×320</button>
+    <button class="res-btn" data-res="640">640×640 (细)</button>
+    <p style="font-size:10px;color:#666;margin-top:8px;line-height:1.6;">
+    FOV = 20mm × 20mm<br>
+    分辨率越高 → 像素当量越小 → 越精细
+    </p>
+    <div class="info-bar" id="infoBar"></div>
+  </div>
+</div>
+<script>
+const realSize = 20; // mm
+let activeRes = 320;
+
+const canvases = {
+  80: document.createElement('canvas'),
+  160: document.createElement('canvas'),
+  320: document.createElement('canvas'),
+  640: document.createElement('canvas'),
+};
+
+// Generate a high-res source image (640x640)
+const srcSize = 640;
+const srcCanvas = document.createElement('canvas');
+srcCanvas.width = srcCanvas.height = srcSize;
+const sCtx = srcCanvas.getContext('2d');
+
+// Draw a test pattern: circle + cross + text-like marks
+sCtx.fillStyle = '#222';
+sCtx.fillRect(0,0,srcSize,srcSize);
+
+// Circle (simulated hole)
+sCtx.fillStyle = '#888';
+sCtx.beginPath(); sCtx.arc(srcSize/2, srcSize/2, 180, 0, Math.PI*2); sCtx.fill();
+sCtx.fillStyle = '#111';
+sCtx.beginPath(); sCtx.arc(srcSize/2, srcSize/2, 100, 0, Math.PI*2); sCtx.fill();
+
+// Crosshair
+sCtx.strokeStyle = '#ddd'; sCtx.lineWidth = 4;
+sCtx.beginPath(); sCtx.moveTo(srcSize/2-200, srcSize/2); sCtx.lineTo(srcSize/2+200, srcSize/2); sCtx.stroke();
+sCtx.beginPath(); sCtx.moveTo(srcSize/2, srcSize/2-200); sCtx.lineTo(srcSize/2, srcSize/2+200); sCtx.stroke();
+
+// Small dots simulating text/features
+sCtx.fillStyle = '#eee';
+sCtx.fillRect(120,120,30,8);
+sCtx.fillRect(120,135,25,8);
+sCtx.fillRect(120,150,35,8);
+sCtx.fillRect(480,120,8,8);
+sCtx.fillRect(500,120,8,8);
+sCtx.fillRect(480,140,28,8);
+sCtx.fillRect(480,160,20,8);
+
+// Small defect (scratch)
+sCtx.strokeStyle = '#555'; sCtx.lineWidth = 5;
+sCtx.beginPath(); sCtx.moveTo(300,400); sCtx.lineTo(310,450); sCtx.lineTo(305,500); sCtx.stroke();
+
+function update() {
+  const res = activeRes;
+  const pixelScale = realSize / res;
+  document.getElementById('resTitle').textContent =
+    '分辨率: ' + res + '×' + res + ' | 像素当量: ' + pixelScale.toFixed(4) + 'mm/pixel | FOV=' + realSize + 'mm';
+
+  const mCtx = document.getElementById('mainCanvas').getContext('2d');
+  const zCtx = document.getElementById('zoomCanvas').getContext('2d');
+
+  // Main canvas: fixed display size 320x320 with scaling
+  const mCanvas = document.getElementById('mainCanvas');
+  const displaySize = 320;
+  mCanvas.width = res;
+  mCanvas.height = res;
+  mCanvas.style.width = displaySize + 'px';
+  mCanvas.style.height = displaySize + 'px';
+  mCtx.imageSmoothingEnabled = false;
+  mCtx.drawImage(srcCanvas, 0, 0, srcSize, srcSize, 0, 0, res, res);
+
+  // Zoom canvas: always 320x320, show pixel grid
+  const zW = 320, zH = 320;
+  const zCanvas = document.getElementById('zoomCanvas');
+  zCtx.imageSmoothingEnabled = false;
+  // Take a subsection of main canvas and scale up
+  const zoomRegion = Math.min(40, res);
+  const srcX = Math.floor((res - zoomRegion) / 2);
+  const srcY = Math.floor((res - zoomRegion) / 2);
+  zCtx.fillStyle = '#000';
+  zCtx.fillRect(0,0,zW,zH);
+  zCtx.drawImage(mCanvas, srcX, srcY, zoomRegion, zoomRegion, 0, 0, zW, zH);
+
+  // Draw pixel grid on zoom
+  const pixelSize = zW / zoomRegion;
+  zCtx.strokeStyle = 'rgba(255,255,255,0.15)';
+  zCtx.lineWidth = 1;
+  for (let i=0; i<=zoomRegion; i++) {
+    zCtx.beginPath();
+    zCtx.moveTo(i*pixelSize, 0);
+    zCtx.lineTo(i*pixelSize, zH);
+    zCtx.stroke();
+    zCtx.beginPath();
+    zCtx.moveTo(0, i*pixelSize);
+    zCtx.lineTo(zW, i*pixelSize);
+    zCtx.stroke();
+  }
+
+  // Pixel scale annotation
+  const onePxMm = realSize / res;
+  zCtx.fillStyle = '#00d4ff';
+  zCtx.font = '11px "Microsoft YaHei"';
+  const labelX = 5, labelY = 12;
+  zCtx.fillText('1 像素 = ' + onePxMm.toFixed(4) + ' mm', labelX, labelY);
+
+  // 3-5 pixel rule visualization
+  const rule3px = onePxMm * 3;
+  const rule5px = onePxMm * 5;
+  // Draw a red box showing 3-pixel size
+  zCtx.strokeStyle = '#ff6b6b';
+  zCtx.lineWidth = 2;
+  const boxW = 3 * pixelSize;
+  zCtx.strokeRect(zW - boxW - 20, zH - 80, boxW, 30);
+  zCtx.fillStyle = '#ff6b6b';
+  zCtx.font = '10px "Microsoft YaHei"';
+  zCtx.fillText('3像素 = ' + rule3px.toFixed(3) + 'mm', zW - boxW - 20, zH - 85);
+
+  zCtx.strokeStyle = '#f39c12';
+  const boxW5 = 5 * pixelSize;
+  zCtx.strokeRect(zW - boxW5 - 20, zH - 140, boxW5, 30);
+  zCtx.fillStyle = '#f39c12';
+  zCtx.fillText('5像素 = ' + rule5px.toFixed(3) + 'mm', zW - boxW5 - 20, zH - 145);
+
+  document.getElementById('pixelRule').textContent =
+    '3~5像素原则: 最小可检测特征 ≥ ' + rule3px.toFixed(3) + 'mm (3px) ~ ' + rule5px.toFixed(3) + 'mm (5px)';
+
+  document.getElementById('infoBar').innerHTML =
+    '像素当量: <b style="color:#00d4ff;">' + pixelScale.toFixed(4) + 'mm/px</b><br>' +
+    '3像素可测: <b style="color:#ff6b6b;">' + (pixelScale*3).toFixed(4) + 'mm</b>';
+
+  document.querySelectorAll('.res-btn').forEach(b => b.classList.toggle('active', parseInt(b.dataset.res)===res));
+}
+
+document.querySelectorAll('.res-btn').forEach(b => {
+  b.addEventListener('click', function() {
+    activeRes = parseInt(this.dataset.res);
+    update();
+  });
+});
+
+update();
+</script>
+</body>
+</html>

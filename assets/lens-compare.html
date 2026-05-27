@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FA镜头 vs 远心镜头 — 对比演示</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:"Microsoft YaHei","PingFang SC",sans-serif; background:#1a1a2e; color:#eee; overflow:hidden; height:100vh; display:flex; flex-direction:column; }
+.header { text-align:center; padding:12px; background:#16213e; }
+.header h2 { font-size:18px; margin-bottom:4px; }
+.header p { font-size:13px; color:#aaa; }
+.main { flex:1; display:flex; }
+.panel { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; position:relative; }
+.panel h3 { position:absolute; top:10px; font-size:16px; letter-spacing:2px; }
+.left { background:linear-gradient(180deg,#1a2740,#1a1a2e); border-right:1px solid #333; }
+.right { background:linear-gradient(180deg,#1a2740,#1a1a2e); }
+canvas { border:1px solid #444; border-radius:4px; }
+.control { text-align:center; padding:16px; background:#16213e; }
+.control label { font-size:14px; margin-right:10px; }
+.control input[type=range] { width:400px; vertical-align:middle; }
+.control .val { display:inline-block; width:50px; text-align:center; font-weight:bold; color:#00d4ff; }
+.legend { font-size:12px; color:#999; margin-top:4px; }
+.info { position:absolute; bottom:60px; font-size:12px; background:rgba(0,0,0,0.7); padding:6px 12px; border-radius:4px; }
+.left .info { color:#ff6b6b; }
+.right .info { color:#51cf66; }
+.fa-badge { color:#ff6b6b; }
+.tc-badge { color:#51cf66; }
+.tip { position:absolute; bottom:20px; font-size:11px; color:#666; }
+</style>
+</head>
+<body>
+<div class="header">
+  <h2>🔬 FA 镜头 vs 远心镜头 — 拖动物体改变距离，观察成像差异</h2>
+  <p>下方滑块控制物体与镜头的距离。注意观察<span class="fa-badge">FA镜头</span>和<span class="tc-badge">远心镜头</span>下物体图像大小的变化！</p>
+</div>
+<div class="main">
+  <div class="panel left" id="faPanel">
+    <h3 class="fa-badge">📷 FA 镜头（普通工业镜头）</h3>
+    <canvas id="faCanvas" width="340" height="400"></canvas>
+    <div class="info" id="faInfo">物体图像尺寸：50.0 px</div>
+    <div class="tip">⬆ 近大 ⬇ 远小（有透视畸变）</div>
+  </div>
+  <div class="panel right" id="tcPanel">
+    <h3 class="tc-badge">🔬 远心镜头（Telecentric Lens）</h3>
+    <canvas id="tcCanvas" width="340" height="400"></canvas>
+    <div class="info" id="tcInfo">物体图像尺寸：50.0 px</div>
+    <div class="tip">⬆⬇ 远近都一样（放大倍率恒定）</div>
+  </div>
+</div>
+<div class="control">
+  <label>物体距离镜头：</label>
+  <span style="color:#ff6b6b;">近 ←</span>
+  <input type="range" id="distSlider" min="10" max="100" value="55" step="1">
+  <span style="color:#51cf66;">→ 远</span>
+  <span class="val" id="distVal">55%</span>
+</div>
+<script>
+(function(){
+  const slider = document.getElementById('distSlider');
+  const distVal = document.getElementById('distVal');
+  const faCanvas = document.getElementById('faCanvas');
+  const tcCanvas = document.getElementById('tcCanvas');
+  const faCtx = faCanvas.getContext('2d');
+  const tcCtx = tcCanvas.getContext('2d');
+  const faInfo = document.getElementById('faInfo');
+  const tcInfo = document.getElementById('tcInfo');
+
+  const faW = faCanvas.width, faH = faCanvas.height;
+  const tcW = tcCanvas.width, tcH = tcCanvas.height;
+  const baseObjSize = 50;
+  const baseDist = 55;
+  // FA: object size scales inversely with distance (closer = bigger)
+  // TC: object size stays the same
+
+  function drawFA(distPercent) {
+    const ctx = faCtx;
+    ctx.clearRect(0,0,faW,faH);
+    const dist = 10 + (distPercent/100) * 90;
+    const scale = baseDist / dist;
+    const objW = baseObjSize * scale;
+    const objH = 30 * scale;
+    const objX = (faW - objW) / 2;
+    const lensY = 20;
+    const objTop = lensY + dist * 2.2 + 40;
+
+    // Draw lens
+    ctx.fillStyle = '#2a3a5c';
+    ctx.fillRect(80, lensY, 180, 28);
+    ctx.fillStyle = '#00d4ff';
+    ctx.fillRect(140, lensY, 60, 28);
+    ctx.fillStyle = '#fff';
+    ctx.font = '12px "Microsoft YaHei"';
+    ctx.fillText('FA 镜头', 145, lensY+19);
+
+    // Draw rays
+    ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(140, lensY+14); ctx.lineTo(80, objTop);
+    ctx.moveTo(200, lensY+14); ctx.lineTo(260, objTop);
+    ctx.moveTo(170, lensY+28); ctx.lineTo(170, objTop+objH+10);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Draw object
+    const gradient = ctx.createLinearGradient(objX,objTop,objX+objW,objTop);
+    gradient.addColorStop(0,'#ff8c00');
+    gradient.addColorStop(0.3,'#ffa940');
+    gradient.addColorStop(0.7,'#ffa940');
+    gradient.addColorStop(1,'#ff8c00');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(objX, objTop, objW, objH);
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(objX, objTop, objW, objH);
+
+    // Size label
+    ctx.fillStyle = '#fff';
+    ctx.font = '11px "Microsoft YaHei"';
+    ctx.fillText(objW.toFixed(1)+'px →', objX+objW+5, objTop+objH/2+4);
+
+    // Image on sensor
+    const imgW = objW * 0.45;
+    const imgH = objH * 0.45;
+    const imgX = (faW - imgW) / 2;
+    const imgY = lensY - imgH - 10;
+    ctx.fillStyle = 'rgba(255,140,0,0.7)';
+    ctx.fillRect(imgX, imgY, imgW, imgH);
+    ctx.strokeStyle = '#ff6b6b';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(imgX, imgY, imgW, imgH);
+    ctx.fillStyle = '#ff6b6b';
+    ctx.font = '10px "Microsoft YaHei"';
+    ctx.fillText('成像', imgX+imgW/2-20, imgY-4);
+
+    // Arrow showing "this is the image size"
+    ctx.strokeStyle = '#ff6b6b';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3,3]);
+    ctx.beginPath();
+    ctx.moveTo(imgX-30, imgY+imgH/2);
+    ctx.lineTo(imgX-5, imgY+imgH/2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    faInfo.textContent = '物体图像尺寸：' + (objW * 0.45).toFixed(1) + ' px  (物体距离=' + dist.toFixed(1) + '%)';
+
+    // Draw measurement indication on image
+    ctx.fillStyle = 'rgba(255,0,0,0.3)';
+    ctx.fillRect(0, imgY+imgH+5, faW, 2);
+    ctx.fillStyle = '#ff6b6b';
+    ctx.font = '10px "Microsoft YaHei"';
+    ctx.fillText('成像大小随距离变化！', 10, imgY-20);
+  }
+
+  function drawTC(distPercent) {
+    const ctx = tcCtx;
+    ctx.clearRect(0,0,tcW,tcH);
+    const dist = 10 + (distPercent/100) * 90;
+    const objW = baseObjSize;
+    const objH = 30;
+    const objX = (tcW - objW) / 2;
+    const lensY = 20;
+    const objTop = lensY + dist * 2.2 + 40;
+
+    // Draw telecentric lens (bigger)
+    ctx.fillStyle = '#2a4a3c';
+    ctx.fillRect(60, lensY-5, 220, 38);
+    ctx.fillStyle = '#51cf66';
+    ctx.fillRect(110, lensY-5, 120, 38);
+    ctx.fillStyle = '#fff';
+    ctx.font = '12px "Microsoft YaHei"';
+    ctx.fillText('远心镜头 (平行光路)', 118, lensY+19);
+
+    // Draw parallel rays
+    ctx.strokeStyle = 'rgba(81,207,102,0.2)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 4]);
+    for (let i = 0; i < 5; i++) {
+      const rx = 90 + i * 40;
+      ctx.beginPath();
+      ctx.moveTo(rx, lensY+38);
+      ctx.lineTo(rx, objTop+objH+15);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+
+    // Draw object
+    ctx.fillStyle = '#2ecc71';
+    ctx.fillRect(objX, objTop, objW, objH);
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(objX, objTop, objW, objH);
+
+    // Size label (unchanged)
+    ctx.fillStyle = '#fff';
+    ctx.font = '11px "Microsoft YaHei"';
+
+    // Image on sensor - always same size
+    const imgW = baseObjSize * 0.45;
+    const imgH = 30 * 0.45;
+    const imgX = (tcW - imgW) / 2;
+    const imgY = lensY - imgH - 10;
+    ctx.fillStyle = 'rgba(46,204,113,0.7)';
+    ctx.fillRect(imgX, imgY, imgW, imgH);
+    ctx.strokeStyle = '#51cf66';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(imgX, imgY, imgW, imgH);
+    ctx.fillStyle = '#51cf66';
+    ctx.font = '10px "Microsoft YaHei"';
+    ctx.fillText('成像', imgX+imgW/2-20, imgY-4);
+
+    tcInfo.textContent = '物体图像尺寸：' + (imgW).toFixed(1) + ' px  (放大倍率恒定不变)';
+
+    // "不变" stamp
+    ctx.fillStyle = 'rgba(81,207,102,0.3)';
+    ctx.font = 'bold 20px "Microsoft YaHei"';
+    ctx.fillText('成像大小不变！', imgX-20, imgY-25);
+
+    // Lock icon
+    ctx.fillStyle = '#51cf66';
+    ctx.font = '24px sans-serif';
+    ctx.fillText('🔒', imgX-50, imgY+imgH/2+8);
+  }
+
+  function update() {
+    const distPercent = parseInt(slider.value);
+    distVal.textContent = distPercent + '%';
+    drawFA(distPercent);
+    drawTC(distPercent);
+  }
+
+  slider.addEventListener('input', update);
+  update();
+})();
+</script>
+</body>
+</html>

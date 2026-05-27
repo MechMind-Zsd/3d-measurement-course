@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>第1课 课后练习</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:"Microsoft YaHei",sans-serif;background:#0d1117;color:#e6edf3;padding:16px;overflow-y:auto}
+h3{color:#00d4ff;margin:14px 0 8px;font-size:15px}
+.q-block{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:12px 14px;margin-bottom:12px}
+.q-block .q-title{font-weight:bold;margin-bottom:6px;font-size:13px}
+.q-block .q-text{color:#b0b8c0;font-size:12px;margin-bottom:6px}
+.choice{margin:4px 0;font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;padding:3px 6px;border-radius:4px}
+.choice:hover{background:#1c2433}
+.choice input{accent-color:#00d4ff}
+.choice.correct{border-left:3px solid #2ecc71;background:#1a2a1a}
+.choice.wrong{border-left:3px solid #ff6b6b;background:#2a1a1a}
+.feedback{margin-top:6px;font-size:11px;padding:6px 10px;border-radius:4px;display:none}
+.feedback.show{display:block}
+.feedback.ok{background:#1a2a1a;color:#2ecc71}
+.feedback.ng{background:#2a1a1a;color:#ff6b6b}
+.answer-ref{background:#1a1a2e;border:1px solid #30363d;border-radius:6px;padding:10px;margin:8px 0;font-size:12px;cursor:pointer;color:#8b949e}
+.answer-ref .ref-content{display:none;margin-top:6px;color:#58a6ff;line-height:1.6}
+.answer-ref.open .ref-content{display:block}
+.answer-ref:hover{color:#e6edf3}
+.btn-row{display:flex;gap:8px;margin-top:8px}
+.btn{padding:8px 18px;border:1px solid #30363d;border-radius:6px;background:#161b22;color:#e6edf3;cursor:pointer;font-size:12px}
+.btn:hover{background:#1c2433;border-color:#58a6ff}
+.btn.primary{background:#1a3a5c;border-color:#00d4ff;color:#fff}
+.score{text-align:center;font-size:14px;margin:10px 0;display:none}
+.score.show{display:block}
+.score .pct{color:#00d4ff;font-weight:bold;font-size:22px}
+</style>
+</head>
+<body>
+<h3>📝 第1课：什么是工业测量与检测 — 课后练习</h3>
+
+<div class="q-block" id="q1">
+  <div class="q-title">第 1 题（单选）</div>
+  <div class="q-text">以下场景属于"测量"还是"检测"？</div>
+  <label class="choice"><input type="radio" name="q1a" value="0"> a) 检查手机屏幕有没有坏点 → 测量</label>
+  <label class="choice"><input type="radio" name="q1a" value="1"> b) 检查手机屏幕有没有坏点 → 检测</label>
+  <div class="feedback" id="fb1a"></div>
+</div>
+
+<div class="q-block" id="q1b">
+  <div class="q-title">第 1 题 b 小题</div>
+  <div class="q-text">测量 PCB 板上焊盘的直径 → 这是？</div>
+  <label class="choice"><input type="radio" name="q1b" value="0"> 检测</label>
+  <label class="choice"><input type="radio" name="q1b" value="1"> 测量</label>
+  <div class="feedback" id="fb1b"></div>
+</div>
+
+<div class="q-block" id="q1c">
+  <div class="q-title">第 1 题 c 小题</div>
+  <div class="q-text">判断药瓶标签是否贴歪 → 这是？</div>
+  <label class="choice"><input type="radio" name="q1c" value="0"> 测量</label>
+  <label class="choice"><input type="radio" name="q1c" value="1"> 检测</label>
+  <div class="feedback" id="fb1c"></div>
+</div>
+
+<div class="q-block" id="q1d">
+  <div class="q-title">第 1 题 d 小题</div>
+  <div class="q-text">测量齿轮齿距 → 这是？</div>
+  <label class="choice"><input type="radio" name="q1d" value="0"> 检测</label>
+  <label class="choice"><input type="radio" name="q1d" value="1"> 测量</label>
+  <div class="feedback" id="fb1d"></div>
+</div>
+
+<div class="q-block" id="q2">
+  <div class="q-title">第 2 题（多选）</div>
+  <div class="q-text">为什么视觉全检能比人工抽检更快？选出正确的 2 个原因。</div>
+  <label class="choice"><input type="checkbox" name="q2" value="a"> A. 相机每秒可以拍几十张图，永不疲劳</label>
+  <label class="choice"><input type="checkbox" name="q2" value="b"> B. 人工目视比相机更精确</label>
+  <label class="choice"><input type="checkbox" name="q2" value="c"> C. 软件自动判定，不需要人一个个看</label>
+  <label class="choice"><input type="checkbox" name="q2" value="d"> D. 工业相机需要休息才能持续工作</label>
+  <div class="feedback" id="fb2"></div>
+</div>
+
+<div class="answer-ref" onclick="this.classList.toggle('open')">
+  📖 进阶题参考答案（点击展开）
+  <div class="ref-content">螺丝产线检测方案示例：① 外径测量（测量）② 长度测量（测量）③ 头部圆度检测（检测）④ 螺纹有无缺损（检测）⑤ 表面划痕检测（检测）。每个螺丝 100% 全检，不合格品自动剔除。</div>
+</div>
+
+<div class="btn-row">
+  <button class="btn primary" onclick="checkL01()">✅ 提交答案</button>
+  <button class="btn" onclick="resetL01()">🔄 重做</button>
+</div>
+<div class="score" id="score01"><span class="pct" id="pct01">0%</span></div>
+
+<script>
+function checkL01(){
+  const answers = {
+    q1a:1, q1b:1, q1c:1, q1d:1,  // 检测, 测量, 检测, 测量
+    q2:['a','c']
+  };
+  let correct=0,total=5;
+
+  // q1a: 坏点 → 检测 (值为1正确)
+  const q1a=document.querySelector('input[name="q1a"]:checked');
+  document.getElementById('fb1a').textContent=q1a&&+q1a.value===1?'✅ 正确！"有没有坏点"是检测（OK/NG判断）。':'❌ 不正确。"检查有没有坏点"是判断合格/不合格，属于检测。';
+  document.getElementById('fb1a').className=q1a&&+q1a.value===1?'feedback show ok':'feedback show ng';
+  if(q1a&&+q1a.value===1)correct++;
+
+  const q1b=document.querySelector('input[name="q1b"]:checked');
+  document.getElementById('fb1b').textContent=q1b&&+q1b.value===1?'✅ 正确！测量直径是得出具体数值（多少mm），属于测量。':'❌ 不正确。"测焊盘直径"是要得出具体数值，属于测量。';
+  document.getElementById('fb1b').className=q1b&&+q1b.value===1?'feedback show ok':'feedback show ng';
+  if(q1b&&+q1b.value===1)correct++;
+
+  const q1c=document.querySelector('input[name="q1c"]:checked');
+  document.getElementById('fb1c').textContent=q1c&&+q1c.value===1?'✅ 正确！"判断贴没贴歪"是OK/NG判定，属于检测。':'❌ 不正确。"判断标签是否贴歪"是合格/不合格判定，属于检测。';
+  document.getElementById('fb1c').className=q1c&&+q1c.value===1?'feedback show ok':'feedback show ng';
+  if(q1c&&+q1c.value===1)correct++;
+
+  const q1d=document.querySelector('input[name="q1d"]:checked');
+  document.getElementById('fb1d').textContent=q1d&&+q1d.value===1?'✅ 正确！测量齿距是得出具体数值，属于测量。':'❌ 不正确。"测齿轮齿距"是要得出具体距离数值，属于测量。';
+  document.getElementById('fb1d').className=q1d&&+q1d.value===1?'feedback show ok':'feedback show ng';
+  if(q1d&&+q1d.value===1)correct++;
+
+  const sel2=Array.from(document.querySelectorAll('input[name="q2"]:checked')).map(c=>c.value).sort().join(',');
+  document.getElementById('fb2').textContent=sel2==='a,c'?'✅ 正确！相机高速拍照+软件自动判定，完胜人工抽检。':'❌ 正确答案是 A 和 C。B 错（相机更稳定），D 错（相机可24小时连续工作）。';
+  document.getElementById('fb2').className=sel2==='a,c'?'feedback show ok':'feedback show ng';
+  if(sel2==='a,c')correct++;
+
+  document.getElementById('score01').classList.add('show');
+  document.getElementById('pct01').textContent=Math.round(correct/total*100)+'% ('+correct+'/'+total+')';
+}
+function resetL01(){
+  document.querySelectorAll('input[name^="q1"],input[name="q2"]').forEach(r=>r.checked=false);
+  document.querySelectorAll('.feedback').forEach(f=>f.className='feedback');
+  document.getElementById('score01').classList.remove('show');
+}
+</script>
+</body>
+</html>

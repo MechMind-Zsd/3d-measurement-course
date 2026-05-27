@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>边缘检测 — 剖面线与亮度跳变</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:"Microsoft YaHei","PingFang SC",sans-serif; background:#0d1117; color:#e6edf3; display:flex; flex-direction:column; height:100vh; overflow:hidden; }
+.header { text-align:center; padding:10px; background:#161b22; }
+.header h2 { font-size:17px; }
+.header p { font-size:12px; color:#8b949e; }
+.main { flex:1; display:flex; gap:12px; padding:12px; }
+.canvas-panel { flex:1; display:flex; flex-direction:column; align-items:center; }
+.canvas-panel h4 { font-size:13px; color:#8b949e; margin-bottom:4px; }
+canvas { border:1px solid #30363d; border-radius:4px; }
+.control { width:280px; background:#161b22; border:1px solid #30363d; border-radius:8px; padding:14px; display:flex; flex-direction:column; gap:10px; }
+.control h4 { color:#00d4ff; font-size:14px; }
+.ctrl-row { display:flex; flex-direction:column; gap:4px; }
+.ctrl-row label { font-size:12px; color:#8b949e; display:flex; justify-content:space-between; }
+.ctrl-row input { width:100%; accent-color:#00d4ff; }
+.ctrl-row .val { color:#00d4ff; font-family:monospace; }
+.edge-results { font-size:12px; color:#e6edf3; margin-top:6px; padding-top:6px; border-top:1px solid #30363d; }
+.edge-results .found { color:#2ecc71; }
+.edge-results .not-found { color:#ff6b6b; }
+.preset-btns { display:flex; gap:4px; flex-wrap:wrap; }
+.preset-btn { padding:4px 8px; border:1px solid #30363d; border-radius:4px; background:#0d1117; color:#aaa; cursor:pointer; font-size:11px; }
+.preset-btn:hover { border-color:#58a6ff; color:#fff; }
+.preset-btn.active { border-color:#00d4ff; color:#00d4ff; }
+</style>
+</head>
+<body>
+<div class="header">
+  <h2>📈 边缘检测 — 剖面线亮度 + 边缘阈值可视化</h2>
+  <p>蓝色线 = 沿搜索方向的像素亮度 | 红色虚线 = 边缘阈值线 | 绿色圆点 = 检测到的边缘</p>
+</div>
+<div class="main">
+  <div class="canvas-panel">
+    <h4>图像 + 搜索线</h4>
+    <canvas id="imgCanvas" width="300" height="300"></canvas>
+  </div>
+  <div class="canvas-panel">
+    <h4>亮度剖面图（沿搜索线）</h4>
+    <canvas id="profileCanvas" width="400" height="300"></canvas>
+  </div>
+  <div class="control">
+    <h4>🎮 参数调节</h4>
+    <div class="ctrl-row">
+      <label>边缘阈值（最小亮度跳变幅度）<span class="val" id="threshV">12</span></label>
+      <input type="range" id="threshInput" min="3" max="60" value="12">
+    </div>
+    <div class="ctrl-row">
+      <label>边缘极性</label>
+      <div class="preset-btns" id="polarityBtns">
+        <button class="preset-btn active" data-pol="both">全部跳变</button>
+        <button class="preset-btn" data-pol="rising">仅暗→亮</button>
+        <button class="preset-btn" data-pol="falling">仅亮→暗</button>
+      </div>
+    </div>
+    <div class="edge-results" id="edgeResults"></div>
+    <p style="font-size:10px;color:#666;margin-top:auto;line-height:1.5;">
+    💡 调高阈值 → 只有大幅跳变才算边缘<br>
+    调低阈值 → 小幅跳变也会被识别（可能误检噪声）
+    </p>
+  </div>
+</div>
+<script>
+let edgeThreshold = 12;
+let polarity = 'both';
+
+// Generate synthetic brightness profile
+const profileLen = 400;
+let profile = [];
+
+function generateProfile() {
+  // Simulate a profile with two edges: background→object→background
+  const p = [];
+  for (let x=0; x<profileLen; x++) {
+    let v;
+    if (x < 80) {
+      v = 30 + Math.random()*8;
+    } else if (x < 100) {
+      v = 30 + (x-80)/20 * 180;
+    } else if (x < 250) {
+      v = 210 + Math.random()*10;
+    } else if (x < 280) {
+      v = 210 - (x-250)/30 * 180;
+    } else {
+      v = 30 + Math.random()*8;
+    }
+    p.push(v + (Math.random()-0.5)*2);
+  }
+  return p;
+}
+profile = generateProfile();
+
+function update() {
+  const pCtx = document.getElementById('profileCanvas').getContext('2d');
+  const PW=400, PH=300;
+  pCtx.clearRect(0,0,PW,PH);
+
+  // Grid
+  pCtx.strokeStyle='#1a1a2e'; pCtx.lineWidth=1;
+  for (let i=0; i<=10; i++) { const y=30+i*25; pCtx.beginPath(); pCtx.moveTo(20,y); pCtx.lineTo(PW-20,y); pCtx.stroke(); }
+
+  // Profile line
+  pCtx.strokeStyle='#00d4ff'; pCtx.lineWidth=2;
+  pCtx.beginPath();
+  for (let x=0; x<profileLen; x++) {
+    const sx=20 + x*(PW-40)/profileLen;
+    const sy=280 - profile[x]*250/255;
+    if (x===0) pCtx.moveTo(sx,sy); else pCtx.lineTo(sx,sy);
+  }
+  pCtx.stroke();
+
+  // Compute derivatives to find edges
+  const edges = [];
+  for (let x=1; x<profileLen-1; x++) {
+    const diff = profile[x+1] - profile[x-1];
+    const absDiff = Math.abs(diff);
+    if (absDiff > edgeThreshold) {
+      if (polarity === 'both') edges.push({x, diff});
+      else if (polarity === 'rising' && diff > 0) edges.push({x, diff});
+      else if (polarity === 'falling' && diff < 0) edges.push({x, diff});
+    }
+  }
+
+  // Draw edge markers on profile
+  edges.forEach(e => {
+    const sx=20 + e.x*(PW-40)/profileLen;
+    const sy=280 - profile[e.x]*250/255;
+    // Threshold range indicator
+    pCtx.strokeStyle = e.diff>0 ? 'rgba(46,204,113,0.3)' : 'rgba(231,76,60,0.3)';
+    pCtx.lineWidth = 20;
+    pCtx.beginPath(); pCtx.moveTo(sx, sy); pCtx.lineTo(sx, sy+edgeThreshold*250/255); pCtx.stroke();
+
+    pCtx.fillStyle = e.diff>0 ? '#2ecc71' : '#e74c3c';
+    pCtx.beginPath(); pCtx.arc(sx, sy, 6, 0, Math.PI*2); pCtx.fill();
+    pCtx.fillStyle = '#fff'; pCtx.font = '10px "Microsoft YaHei"';
+    pCtx.fillText(e.diff>0?'暗→亮':'亮→暗', sx-20, sy-12);
+  });
+
+  // Threshold line
+  pCtx.strokeStyle='#ff6b6b'; pCtx.lineWidth=1; pCtx.setLineDash([5,5]);
+  pCtx.beginPath(); pCtx.moveTo(20, 280-edgeThreshold*250/255); pCtx.lineTo(PW-20, 280-edgeThreshold*250/255);
+  pCtx.stroke(); pCtx.setLineDash([]);
+  pCtx.fillStyle='#ff6b6b'; pCtx.font='11px "Microsoft YaHei"'; pCtx.fillText('边缘阈值 = '+edgeThreshold, PW/2-50, 20);
+
+  // Labels
+  pCtx.fillStyle='#8b949e'; pCtx.font='11px "Microsoft YaHei"';
+  pCtx.fillText('亮度 255 (白)', 5, 38);
+  pCtx.fillText('亮度 0 (黑)', 5, 278);
+
+  // Update edge results
+  const er = document.getElementById('edgeResults');
+  if (edges.length === 0) {
+    er.innerHTML = '<span class="not-found">⚠ 未检测到边缘（阈值太高）</span>';
+  } else {
+    er.innerHTML = '<span class="found">✅ 检测到 ' + edges.length + ' 个边缘</span><br>' +
+      edges.map((e,i) => '边缘'+(i+1)+': 位置X='+e.x+' (跳变'+(e.diff>0?'暗→亮':'亮→暗')+', 幅度='+Math.abs(e.diff).toFixed(0)+')').join('<br>');
+  }
+
+  // Draw image with scan line
+  const iCtx = document.getElementById('imgCanvas').getContext('2d');
+  const IW=300, IH=300;
+  iCtx.clearRect(0,0,IW,IH);
+  // Draw simulated image strip
+  for (let y=0; y<IH; y++) {
+    for (let x=0; x<IW; x++) {
+      const px = Math.floor(x * profileLen / IW);
+      const v = profile[Math.min(px, profileLen-1)];
+      iCtx.fillStyle = `rgb(${Math.floor(v)},${Math.floor(v)},${Math.floor(v)})`;
+      iCtx.fillRect(x,y,1,1);
+    }
+  }
+  // Scan line highlight
+  iCtx.strokeStyle='#00d4ff'; iCtx.lineWidth=3;
+  iCtx.beginPath(); iCtx.moveTo(0, IH/2); iCtx.lineTo(IW, IH/2); iCtx.stroke();
+  iCtx.fillStyle='#fff'; iCtx.font='12px "Microsoft YaHei"'; iCtx.fillText('← 搜索方向 →', 90, IH/2-8);
+  // Edge markers on image
+  edges.forEach(e => {
+    const ex = e.x * IW / profileLen;
+    iCtx.strokeStyle = e.diff>0 ? '#2ecc71' : '#e74c3c';
+    iCtx.lineWidth = 2;
+    iCtx.beginPath(); iCtx.moveTo(ex, IH/2-25); iCtx.lineTo(ex, IH/2+25); iCtx.stroke();
+  });
+}
+
+document.getElementById('threshInput').addEventListener('input', function() {
+  edgeThreshold = parseInt(this.value);
+  document.getElementById('threshV').textContent = edgeThreshold;
+  update();
+});
+
+document.querySelectorAll('#polarityBtns .preset-btn').forEach(b => {
+  b.addEventListener('click', function() {
+    document.querySelectorAll('#polarityBtns .preset-btn').forEach(x=>x.classList.remove('active'));
+    this.classList.add('active');
+    polarity = this.dataset.pol;
+    update();
+  });
+});
+
+update();
+</script>
+</body>
+</html>

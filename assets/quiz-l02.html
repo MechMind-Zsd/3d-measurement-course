@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>第2课 课后练习</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:"Microsoft YaHei",sans-serif;background:#0d1117;color:#e6edf3;padding:16px;overflow-y:auto}
+h3{color:#00d4ff;margin:14px 0 8px;font-size:15px}
+.q-block{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:12px 14px;margin-bottom:12px}
+.q-title{font-weight:bold;margin-bottom:4px;font-size:13px;color:#e6edf3}
+.q-text{color:#b0b8c0;font-size:12px;margin-bottom:6px}
+.choice{margin:3px 0;font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;padding:3px 6px;border-radius:4px}
+.choice:hover{background:#1c2433}
+.choice input{accent-color:#00d4ff}
+.feedback{margin-top:6px;font-size:11px;padding:6px 10px;border-radius:4px;display:none}
+.feedback.show{display:block}
+.feedback.ok{background:#1a2a1a;color:#2ecc71}
+.feedback.ng{background:#2a1a1a;color:#ff6b6b}
+.btn-row{display:flex;gap:8px;margin-top:8px}
+.btn{padding:8px 18px;border:1px solid #30363d;border-radius:6px;background:#161b22;color:#e6edf3;cursor:pointer;font-size:12px}
+.btn:hover{background:#1c2433;border-color:#58a6ff}
+.btn.primary{background:#1a3a5c;border-color:#00d4ff;color:#fff}
+.score{text-align:center;font-size:14px;margin:10px 0;display:none}
+.score.show{display:block}
+.score .pct{color:#00d4ff;font-weight:bold;font-size:22px}
+.answer-ref{background:#1a1a2e;border:1px solid #30363d;border-radius:6px;padding:10px;margin:8px 0;font-size:12px;cursor:pointer;color:#8b949e}
+.answer-ref .ref-content{display:none;margin-top:6px;color:#58a6ff;line-height:1.6}
+.answer-ref.open .ref-content{display:block}
+.answer-ref:hover{color:#e6edf3}
+</style>
+</head>
+<body>
+<h3>📝 第2课：图像基础 — 课后练习</h3>
+
+<div class="q-block">
+  <div class="q-title">第 1 题 a 小题</div>
+  <div class="q-text">检测手机屏幕上有没有坏点 → 适合用什么类型的图像？</div>
+  <label class="choice"><input type="radio" name="q1a" value="0"> 彩色图</label>
+  <label class="choice"><input type="radio" name="q1a" value="1"> 灰度图</label>
+  <label class="choice"><input type="radio" name="q1a" value="2"> 二值图</label>
+  <div class="feedback" id="fb1a"></div>
+</div>
+
+<div class="q-block">
+  <div class="q-title">第 1 题 b 小题</div>
+  <div class="q-text">检测食品标签的颜色是否偏色 → 适合用什么类型的图像？</div>
+  <label class="choice"><input type="radio" name="q1b" value="0"> 彩色图</label>
+  <label class="choice"><input type="radio" name="q1b" value="1"> 灰度图</label>
+  <label class="choice"><input type="radio" name="q1b" value="2"> 二值图</label>
+  <div class="feedback" id="fb1b"></div>
+</div>
+
+<div class="q-block">
+  <div class="q-title">第 1 题 c 小题</div>
+  <div class="q-text">统计药板上药粒的数量 → 适合用什么类型的图像？</div>
+  <label class="choice"><input type="radio" name="q1c" value="0"> 彩色图</label>
+  <label class="choice"><input type="radio" name="q1c" value="1"> 灰度图</label>
+  <label class="choice"><input type="radio" name="q1c" value="2"> 二值图</label>
+  <div class="feedback" id="fb1c"></div>
+</div>
+
+<div class="q-block">
+  <div class="q-title">第 2 题（单选）</div>
+  <div class="q-text">ROI（感兴趣区域）设置太大和太小各有什么问题？</div>
+  <label class="choice"><input type="radio" name="q2" value="0"> ROI越大越精确，所以越大越好</label>
+  <label class="choice"><input type="radio" name="q2" value="1"> 太大→处理慢、引入干扰；太小→可能漏掉检测目标</label>
+  <label class="choice"><input type="radio" name="q2" value="2"> ROI大小对检测结果没有影响</label>
+  <div class="feedback" id="fb2"></div>
+</div>
+
+<div class="q-block">
+  <div class="q-title">第 3 题（计算题 — 选择正确答案）</div>
+  <div class="q-text">一个 20mm 宽的标准块在图像中占 250 像素。像素当量 = ? 如果要测的零件占 300 像素，实际宽度 = ?</div>
+  <label class="choice"><input type="radio" name="q3" value="0"> 像素当量 0.08mm/pixel，实际宽度 24mm</label>
+  <label class="choice"><input type="radio" name="q3" value="1"> 像素当量 0.05mm/pixel，实际宽度 15mm</label>
+  <label class="choice"><input type="radio" name="q3" value="2"> 像素当量 12.5mm/pixel，实际宽度 3750mm</label>
+  <div class="feedback" id="fb3"></div>
+</div>
+
+<div class="btn-row">
+  <button class="btn primary" onclick="checkL02()">✅ 提交答案</button>
+  <button class="btn" onclick="resetL02()">🔄 重做</button>
+</div>
+<div class="score" id="score02"><span class="pct" id="pct02">0%</span></div>
+
+<script>
+function checkL02(){
+  let correct=0,total=5;
+  const q1a=document.querySelector('input[name="q1a"]:checked');
+  const fb1a=document.getElementById('fb1a');
+  fb1a.textContent=q1a&&+q1a.value===1?'✅ 正确！坏点检测看亮暗差异，灰度图足够。': (q1a&&+q1a.value===2?'❌ 用二值图也可，但灰度图更常用于坏点检测的预处理阶段。':'❌ 正确答案是灰度图（看亮暗差异即可）。');
+  fb1a.className=q1a&&+q1a.value===1?'feedback show ok':'feedback show ng';
+  if(q1a&&+q1a.value===1)correct++;
+
+  const q1b=document.querySelector('input[name="q1b"]:checked');
+  document.getElementById('fb1b').textContent=q1b&&+q1b.value===0?'✅ 正确！颜色偏色需要用彩色图来比较RGB值。':'❌ 正确答案是彩色图（检测颜色是否偏色必须有颜色信息）。';
+  document.getElementById('fb1b').className=q1b&&+q1b.value===0?'feedback show ok':'feedback show ng';
+  if(q1b&&+q1b.value===0)correct++;
+
+  const q1c=document.querySelector('input[name="q1c"]:checked');
+  document.getElementById('fb1c').textContent=q1c&&+q1c.value===2?'✅ 正确！统计数量只需"有/无"，二值图最简单高效。':'❌ 正确答案是二值图（统计颗粒数量只需区分有/无）。';
+  document.getElementById('fb1c').className=q1c&&+q1c.value===2?'feedback show ok':'feedback show ng';
+  if(q1c&&+q1c.value===2)correct++;
+
+  const q2=document.querySelector('input[name="q2"]:checked');
+  document.getElementById('fb2').textContent=q2&&+q2.value===1?'✅ 正确！ROI太大→处理慢+干扰多；ROI太小→目标可能跑出框。':'❌ 正确答案：太大引入干扰且慢，太小可能漏掉目标。';
+  document.getElementById('fb2').className=q2&&+q2.value===1?'feedback show ok':'feedback show ng';
+  if(q2&&+q2.value===1)correct++;
+
+  const q3=document.querySelector('input[name="q3"]:checked');
+  document.getElementById('fb3').textContent=q3&&+q3.value===0?'✅ 正确！像素当量=20÷250=0.08mm/pixel，实际宽度=300×0.08=24mm。':'❌ 正确答案是 0.08mm/pixel → 24mm（20÷250=0.08，300×0.08=24）。';
+  document.getElementById('fb3').className=q3&&+q3.value===0?'feedback show ok':'feedback show ng';
+  if(q3&&+q3.value===0)correct++;
+
+  document.getElementById('score02').classList.add('show');
+  document.getElementById('pct02').textContent=Math.round(correct/total*100)+'% ('+correct+'/'+total+')';
+}
+function resetL02(){
+  document.querySelectorAll('input[type="radio"]').forEach(r=>r.checked=false);
+  document.querySelectorAll('.feedback').forEach(f=>f.className='feedback');
+  document.getElementById('score02').classList.remove('show');
+}
+</script>
+</body>
+</html>

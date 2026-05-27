@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>焦距 · WD · FOV 联动计算器</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:"Microsoft YaHei","PingFang SC",sans-serif; background:#0d1117; color:#e6edf3; display:flex; flex-direction:column; height:100vh; overflow:hidden; }
+.header { text-align:center; padding:12px; background:#161b22; border-bottom:1px solid #30363d; }
+.header h2 { font-size:17px; color:#e6edf3; }
+.header .formula { font-size:16px; color:#00d4ff; margin:4px 0; font-family:monospace; }
+.main { flex:1; display:flex; padding:12px; gap:16px; }
+.diagram { flex:1.2; position:relative; }
+.diagram canvas { border:1px solid #30363d; border-radius:8px; background:#12171d; }
+.controls { width:260px; background:#161b22; border:1px solid #30363d; border-radius:8px; padding:12px; display:flex; flex-direction:column; gap:8px; overflow-y:auto; }
+.ctrl-group { display:flex; flex-direction:column; gap:4px; }
+.ctrl-group label { font-size:13px; color:#8b949e; display:flex; justify-content:space-between; }
+.ctrl-group label .val { color:#00d4ff; font-weight:bold; font-family:monospace; }
+.ctrl-group input[type=range] { width:100%; accent-color:#00d4ff; }
+.sensor-select { display:flex; gap:6px; flex-wrap:wrap; }
+.sensor-btn { padding:6px 10px; border:1px solid #30363d; border-radius:4px; background:#0d1117; color:#e6edf3; cursor:pointer; font-size:11px; }
+.sensor-btn:hover { border-color:#58a6ff; }
+.sensor-btn.active { border-color:#00d4ff; background:#0f2b3b; }
+.result-box { background:#0d1117; border:1px solid #30363d; border-radius:6px; padding:12px; }
+.result-box h4 { color:#00d4ff; font-size:13px; margin-bottom:8px; }
+.result-row { display:flex; justify-content:space-between; padding:4px 0; font-size:13px; border-bottom:1px solid #1a1a2e; }
+.result-row .label { color:#8b949e; }
+.result-row .number { color:#58a6ff; font-family:monospace; font-weight:bold; }
+.pixel-rule { margin-top:8px; padding-top:8px; border-top:1px solid #30363d; }
+.pixel-rule p { font-size:11px; color:#8b949e; line-height:1.6; }
+.pixel-rule .highlight { color:#f39c12; font-weight:bold; }
+.warn { color:#f39c12; font-size:11px; margin-top:4px; }
+</style>
+</head>
+<body>
+<div class="header">
+  <h2>📐 焦距 · 工作距离 · 视野 联动计算</h2>
+  <div class="formula">f = (WD × SensorSize) / FOV</div>
+  <p style="font-size:11px;color:#666;">拖动下方滑块，观察右侧光学图和计算结果实时联动</p>
+</div>
+<div class="main">
+  <div class="diagram">
+    <canvas id="diagCanvas" width="420" height="380"></canvas>
+  </div>
+  <div class="controls">
+    <div class="ctrl-group">
+      <label>传感器尺寸 <span style="font-size:11px;">选择你的相机传感器</span></label>
+      <div class="sensor-select" id="sensorBtns"></div>
+    </div>
+    <div class="ctrl-group">
+      <label>工作距离 WD <span class="val" id="wdVal">200 mm</span></label>
+      <input type="range" id="wdSlider" min="50" max="500" value="200" step="5">
+    </div>
+    <div class="ctrl-group">
+      <label>视野宽度 FOV <span class="val" id="fovVal">80 mm</span></label>
+      <input type="range" id="fovSlider" min="15" max="300" value="80" step="1">
+    </div>
+    <div class="result-box">
+      <h4>📊 计算结果</h4>
+      <div class="result-row"><span class="label">所需焦距 f</span><span class="number" id="fResult">22.0 mm</span></div>
+      <div class="result-row"><span class="label">最近市售焦距</span><span class="number" id="fNear">25 mm</span></div>
+      <div class="result-row"><span class="label">像素当量</span><span class="number" id="pixelScale">0.0327 mm/pixel</span></div>
+      <div class="result-row"><span class="label">视野高度</span><span class="number" id="fovH">— mm</span></div>
+      <div class="pixel-rule">
+        <p>🔍 <span class="highlight">3~5像素原则</span> 检测能力评估：</p>
+        <p>3像素可检测最小特征：<span class="number" id="min3">0.098 mm</span></p>
+        <p>5像素可检测最小特征：<span class="number" id="min5">0.164 mm</span></p>
+      </div>
+    </div>
+    <div class="warn" id="warnBox"></div>
+  </div>
+</div>
+<script>
+const sensors = [
+  { name:'1/4"', w:3.2, h:2.4, resW:640 },
+  { name:'1/3"', w:4.8, h:3.6, resW:1280 },
+  { name:'1/2"', w:6.4, h:4.8, resW:1600 },
+  { name:'2/3"', w:8.8, h:6.6, resW:2448 },
+  { name:'1"', w:12.8, h:9.6, resW:4096 },
+];
+let activeSensor = sensors[3]; // 2/3" default
+
+const stdFocals = [6,8,12,16,25,35,50,75,100,150];
+
+function nearestFocal(f) {
+  let best = stdFocals[0];
+  let bestDiff = Math.abs(f - best);
+  for (let i=1; i<stdFocals.length; i++) {
+    const diff = Math.abs(f - stdFocals[i]);
+    if (diff < bestDiff) { bestDiff=diff; best=stdFocals[i]; }
+  }
+  return best;
+}
+
+function buildSensorBtns() {
+  const container = document.getElementById('sensorBtns');
+  sensors.forEach(s => {
+    const btn = document.createElement('button');
+    btn.className = 'sensor-btn' + (s===activeSensor?' active':'');
+    btn.textContent = s.name + ' (' + s.w + '×' + s.h + 'mm, ' + s.resW + 'px)';
+    btn.onclick = () => { activeSensor=s; updateAll(); };
+    container.appendChild(btn);
+  });
+}
+buildSensorBtns();
+
+function updateAll() {
+  document.querySelectorAll('.sensor-btn').forEach(b => {
+    b.classList.toggle('active', b.textContent.startsWith(activeSensor.name));
+  });
+
+  const wd = parseInt(document.getElementById('wdSlider').value);
+  const fov = parseInt(document.getElementById('fovSlider').value);
+  const sW = activeSensor.w, sH = activeSensor.h, resW = activeSensor.resW;
+
+  const f = (wd * sW) / fov;
+  const fNear = nearestFocal(f);
+  const actualFovW = (wd * sW) / fNear;
+  const actualFovH = (wd * sH) / fNear;
+  const pixelScale = actualFovW / resW;
+
+  document.getElementById('wdVal').textContent = wd + ' mm';
+  document.getElementById('fovVal').textContent = fov + ' mm';
+  document.getElementById('fResult').textContent = f.toFixed(1) + ' mm';
+  document.getElementById('fNear').textContent = fNear + ' mm (建议选购)';
+  document.getElementById('pixelScale').textContent = pixelScale.toFixed(4) + ' mm/pixel';
+  document.getElementById('fovH').textContent = actualFovH.toFixed(1) + ' mm';
+  document.getElementById('min3').textContent = (pixelScale * 3).toFixed(4) + ' mm';
+  document.getElementById('min5').textContent = (pixelScale * 5).toFixed(4) + ' mm';
+
+  const warnBox = document.getElementById('warnBox');
+  if (f > 150) {
+    warnBox.textContent = '⚠️ 所需焦距过大（>150mm），市售选择有限。建议：缩短WD或增大FOV。';
+  } else if (f < 6) {
+    warnBox.textContent = '⚠️ 所需焦距过小（<6mm），市售选择有限。建议：增大WD或缩小FOV。';
+  } else {
+    warnBox.textContent = '';
+  }
+
+  drawDiagram(wd, fov, fNear, sW, sH);
+}
+
+function drawDiagram(wd, fov, fNear, sW, sH) {
+  const canvas = document.getElementById('diagCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0,0,W,H);
+
+  const lensX = 125, lensY = 35;
+  const sensorX = lensX, sensorY = lensY + 35;
+  const objStartY = lensY + 75 + wd * 0.17;
+
+  // Camera body
+  ctx.fillStyle = '#2a3a5c';
+  ctx.fillRect(lensX-25, lensY-35, 150, 70);
+  ctx.fillStyle = '#1a2a4c';
+  ctx.fillRect(lensX-8, lensY-43, 110, 18);
+  ctx.fillStyle = '#fff'; ctx.font = '10px "Microsoft YaHei"'; ctx.fillText('📷 相机', lensX+25, lensY-45);
+
+  // Lens
+  ctx.fillStyle = '#3a5a8c';
+  ctx.fillRect(lensX-40, lensY-3, 100, 18);
+  ctx.fillStyle = '#00d4ff';
+  ctx.fillRect(lensX, lensY-3, 35, 18);
+  ctx.fillStyle = '#fff'; ctx.font = '9px "Microsoft YaHei"';
+  ctx.fillText('f='+fNear+'mm', lensX+3, lensY+10);
+
+  // Sensor
+  const sensorDrawW = sW * 4;
+  const sensorDrawH = sH * 4;
+  ctx.fillStyle = '#1a3a1a';
+  ctx.fillRect(sensorX+8-sensorDrawW/2, sensorY+4, sensorDrawW, sensorDrawH);
+  ctx.strokeStyle = '#2ecc71'; ctx.lineWidth = 1;
+  ctx.strokeRect(sensorX+8-sensorDrawW/2, sensorY+4, sensorDrawW, sensorDrawH);
+  ctx.fillStyle = '#2ecc71'; ctx.font = '8px "Microsoft YaHei"';
+  ctx.fillText('传感器 '+activeSensor.name, sensorX+8-sensorDrawW/2, sensorY-1);
+
+  // WD distance line
+  ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 1;
+  ctx.setLineDash([5,5]);
+  ctx.beginPath(); ctx.moveTo(lensX+15, lensY+14); ctx.lineTo(lensX+15, objStartY); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#ffd700'; ctx.font = '10px "Microsoft YaHei"';
+  ctx.fillText('WD='+wd+'mm', lensX-70, (lensY+14+objStartY)/2);
+
+  // Field of view
+  const fovDrawW = 160;
+  const fovDrawH = fovDrawW * (sH/sW);
+  const objX = lensX+15 - fovDrawW/2;
+
+  // FOV rays
+  ctx.strokeStyle = 'rgba(255,255,255,0.15)'; ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(lensX-8, lensY+8);
+  ctx.lineTo(objX, objStartY);
+  ctx.moveTo(lensX+48, lensY+8);
+  ctx.lineTo(objX+fovDrawW, objStartY);
+  ctx.stroke();
+
+  // FOV rectangle
+  ctx.strokeStyle = '#ff6b6b'; ctx.lineWidth = 2;
+  ctx.setLineDash([3,3]);
+  ctx.strokeRect(objX, objStartY, fovDrawW, fovDrawH);
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#ff6b6b'; ctx.font = '10px "Microsoft YaHei"';
+  ctx.fillText('FOV = ' + fov + ' × ' + (fov*sH/sW).toFixed(0) + ' mm', objX, objStartY-6);
+
+  // Object inside FOV
+  const objW = fovDrawW * 0.55;
+  const objH = fovDrawH * 0.35;
+  const objOX = objX + fovDrawW/2 - objW/2;
+  const objOY = objStartY + fovDrawH/2 - objH/2;
+  ctx.fillStyle = 'rgba(255,140,0,0.5)';
+  ctx.fillRect(objOX, objOY, objW, objH);
+  ctx.strokeStyle = '#ff8c00'; ctx.lineWidth = 1;
+  ctx.strokeRect(objOX, objOY, objW, objH);
+  ctx.fillStyle = '#fff'; ctx.font = '9px "Microsoft YaHei"';
+  ctx.fillText('被测物', objOX+objW/2-16, objOY+objH/2+3);
+
+  // Key formula
+  ctx.fillStyle = '#00d4ff'; ctx.font = '12px monospace';
+  ctx.fillText('f = (WD × '+sW.toFixed(1)+') / '+fov+' = '+((wd*sW)/fov).toFixed(1)+'mm', 100, H-16);
+}
+
+document.getElementById('wdSlider').addEventListener('input', updateAll);
+document.getElementById('fovSlider').addEventListener('input', updateAll);
+updateAll();
+</script>
+</body>
+</html>

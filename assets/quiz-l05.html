@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>第5课 课后练习</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:"Microsoft YaHei",sans-serif;background:#0d1117;color:#e6edf3;padding:16px;overflow-y:auto}
+h3{color:#00d4ff;margin:14px 0 8px;font-size:15px}
+.q-block{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:12px 14px;margin-bottom:12px}
+.q-title{font-weight:bold;margin-bottom:4px;font-size:13px}
+.q-text{color:#b0b8c0;font-size:12px;margin-bottom:6px}
+.choice{margin:3px 0;font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;padding:3px 6px;border-radius:4px}
+.choice:hover{background:#1c2433}
+.choice input{accent-color:#00d4ff}
+.feedback{margin-top:6px;font-size:11px;padding:6px 10px;border-radius:4px;display:none}
+.feedback.show{display:block}
+.feedback.ok{background:#1a2a1a;color:#2ecc71}
+.feedback.ng{background:#2a1a1a;color:#ff6b6b}
+.btn-row{display:flex;gap:8px;margin-top:8px}
+.btn{padding:8px 18px;border:1px solid #30363d;border-radius:6px;background:#161b22;color:#e6edf3;cursor:pointer;font-size:12px}
+.btn:hover{background:#1c2433;border-color:#58a6ff}
+.btn.primary{background:#1a3a5c;border-color:#00d4ff;color:#fff}
+.score{text-align:center;font-size:14px;margin:10px 0;display:none}
+.score.show{display:block}
+.score .pct{color:#00d4ff;font-weight:bold;font-size:22px}
+.answer-ref{background:#1a1a2e;border:1px solid #30363d;border-radius:6px;padding:10px;margin:8px 0;font-size:12px;cursor:pointer;color:#8b949e}
+.answer-ref .ref-content{display:none;margin-top:6px;color:#58a6ff;line-height:1.6}
+.answer-ref.open .ref-content{display:block}
+.answer-ref:hover{color:#e6edf3}
+</style>
+</head>
+<body>
+<h3>📝 第5课：MSR软件界面与工作流程 — 课后练习</h3>
+
+<div class="q-block">
+  <div class="q-title">第 1 题（单选）</div>
+  <div class="q-text">Mech-MSR 标准工作流程的正确顺序是？</div>
+  <label class="choice"><input type="radio" name="q1" value="0"> 采集 → 输出 → 检测 → 判定</label>
+  <label class="choice"><input type="radio" name="q1" value="1"> 采集 → 定位 → 检测 → 判定 → 输出</label>
+  <label class="choice"><input type="radio" name="q1" value="2"> 判定 → 采集 → 检测 → 输出</label>
+  <div class="feedback" id="fb1"></div>
+</div>
+
+<div class="q-block">
+  <div class="q-title">第 2 题（单选）</div>
+  <div class="q-text">步骤树（工具列表）和参数面板分别用来做什么？</div>
+  <label class="choice"><input type="radio" name="q2" value="0"> 步骤树看图，参数面板看视频</label>
+  <label class="choice"><input type="radio" name="q2" value="1"> 步骤树组织检测工具的执行顺序，参数面板调整每个工具的具体设置</label>
+  <label class="choice"><input type="radio" name="q2" value="2"> 两者功能完全相同，可以互换使用</label>
+  <div class="feedback" id="fb2"></div>
+</div>
+
+<div class="q-block">
+  <div class="q-title">第 3 题（单选）</div>
+  <div class="q-text">采集的图像很暗，几乎看不清物体，最可能的原因是？</div>
+  <label class="choice"><input type="radio" name="q3" value="0"> 曝光时间太短或光圈太小</label>
+  <label class="choice"><input type="radio" name="q3" value="1"> 相机分辨率不够高</label>
+  <label class="choice"><input type="radio" name="q3" value="2"> 电脑内存不足</label>
+  <div class="feedback" id="fb3"></div>
+</div>
+
+<div class="btn-row">
+  <button class="btn primary" onclick="checkL05()">✅ 提交答案</button>
+  <button class="btn" onclick="resetL05()">🔄 重做</button>
+</div>
+<div class="score" id="score05"><span class="pct" id="pct05">0%</span></div>
+
+<script>
+function checkL05(){
+  let c=0,t=3;
+  const fb=(id,txt,ok)=>{const e=document.getElementById(id);e.textContent=txt;e.className='feedback show '+(ok?'ok':'ng');if(ok)c++;};
+
+  const q1=document.querySelector('input[name="q1"]:checked');
+  fb('fb1',q1&&+q1.value===1?'✅ 正确！采集→定位→检测→判定→输出。':'❌ 正确顺序是：采集→定位→检测→判定→输出。',!!(q1&&+q1.value===1));
+
+  const q2=document.querySelector('input[name="q2"]:checked');
+  fb('fb2',q2&&+q2.value===1?'✅ 正确！步骤树管顺序，参数面板调细节。':'❌ 步骤树=处理流程顺序，参数面板=每个工具的设置。',!!(q2&&+q2.value===1));
+
+  const q3=document.querySelector('input[name="q3"]:checked');
+  fb('fb3',q3&&+q3.value===0?'✅ 正确！曝光/光圈不足→进光量少。也可能是光源没开或光源太暗。':'❌ 最可能原因是曝光时间太短或光圈太小（进光量不足）。',!!(q3&&+q3.value===0));
+
+  document.getElementById('score05').classList.add('show');
+  document.getElementById('pct05').textContent=Math.round(c/t*100)+'% ('+c+'/'+t+')';
+}
+function resetL05(){
+  document.querySelectorAll('input[type="radio"]').forEach(r=>r.checked=false);
+  document.querySelectorAll('.feedback').forEach(f=>f.className='feedback');
+  document.getElementById('score05').classList.remove('show');
+}
+</script>
+</body>
+</html>

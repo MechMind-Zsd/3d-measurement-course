@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>形态学操作 — 膨胀·腐蚀·开闭运算</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:"Microsoft YaHei","PingFang SC",sans-serif; background:#0d1117; color:#e6edf3; display:flex; flex-direction:column; height:100vh; overflow:hidden; }
+.header { text-align:center; padding:12px; background:#161b22; border-bottom:1px solid #30363d; }
+.header h2 { font-size:17px; margin-bottom:2px; }
+.header p { font-size:12px; color:#8b949e; }
+.main { flex:1; display:flex; padding:12px; gap:12px; }
+.canvas-panel { flex:1; display:flex; flex-direction:column; align-items:center; }
+.canvas-panel h4 { font-size:13px; margin-bottom:6px; color:#8b949e; }
+.canvas-panel canvas { border:2px solid #30363d; border-radius:4px; background:#000; image-rendering:pixelated; }
+.arrow { display:flex; align-items:center; font-size:28px; color:#58a6ff; padding:0 4px; }
+.control-panel { width:280px; background:#161b22; border:1px solid #30363d; border-radius:8px; padding:12px; display:flex; flex-direction:column; gap:8px; }
+.control-panel h4 { font-size:14px; color:#00d4ff; margin-bottom:4px; }
+.op-btn { padding:10px; border:2px solid #30363d; border-radius:6px; background:#0d1117; color:#e6edf3; cursor:pointer; font-size:13px; transition:all 0.2s; }
+.op-btn:hover { border-color:#58a6ff; background:#1c2433; }
+.op-btn:active { transform:scale(0.98); }
+.op-btn.erode { border-color:#ff6b6b; }
+.op-btn.erode:hover { background:#2a1a1a; }
+.op-btn.dilate { border-color:#2ecc71; }
+.op-btn.dilate:hover { background:#1a2a1a; }
+.op-btn.open { border-color:#f39c12; }
+.op-btn.open:hover { background:#2a2010; }
+.op-btn.close { border-color:#9b59b6; }
+.op-btn.close:hover { background:#20182a; }
+.op-btn .title { font-weight:bold; display:block; }
+.op-btn .sub { font-size:10px; color:#8b949e; display:block; margin-top:2px; }
+.reset-btn { padding:8px; border:1px solid #555; border-radius:4px; background:#1a1a2e; color:#aaa; cursor:pointer; font-size:12px; margin-top:auto; }
+.reset-btn:hover { color:#fff; border-color:#888; }
+.step-label { font-size:11px; color:#8b949e; text-align:center; min-height:18px; }
+.legend { font-size:11px; color:#8b949e; text-align:center; margin-top:4px; }
+</style>
+</head>
+<body>
+<div class="header">
+  <h2>🔲 形态学操作：膨胀 · 腐蚀 · 开运算 · 闭运算</h2>
+  <p>白色 = 物体区域（前景），黑色 = 背景。点击按钮观察白色区域如何变化！</p>
+</div>
+<div class="main">
+  <div class="canvas-panel">
+    <h4>📥 原始二值图</h4>
+    <canvas id="origCanvas" width="260" height="260"></canvas>
+    <div class="legend">⚪ 白区有噪点小洞 ⚫ 外部有干扰噪点</div>
+  </div>
+  <div class="arrow">→</div>
+  <div class="canvas-panel">
+    <h4 id="stepTitle">📤 操作结果</h4>
+    <canvas id="resultCanvas" width="260" height="260"></canvas>
+    <div class="step-label" id="stepLabel">点击右侧按钮开始</div>
+  </div>
+  <div class="control-panel">
+    <h4>🎮 操作面板</h4>
+    <button class="op-btn erode" onclick="applyOp('erode')">
+      <span class="title">🔽 腐蚀 (Erode)</span>
+      <span class="sub">白色区域瘦一圈 · 去噪点</span>
+    </button>
+    <button class="op-btn dilate" onclick="applyOp('dilate')">
+      <span class="title">🔼 膨胀 (Dilate)</span>
+      <span class="sub">白色区域胖一圈 · 填小孔</span>
+    </button>
+    <button class="op-btn open" onclick="applyOp('open')">
+      <span class="title">🔄 开运算 (Open)</span>
+      <span class="sub">先腐蚀再膨胀 → 去噪点保大小</span>
+    </button>
+    <button class="op-btn close" onclick="applyOp('close')">
+      <span class="title">🔄 闭运算 (Close)</span>
+      <span class="sub">先膨胀再腐蚀 → 填孔洞保大小</span>
+    </button>
+    <p style="font-size:10px;color:#666;margin-top:4px;">
+      ⚠ 腐蚀/膨胀是多步操作：<br>每步做 1 次，可连续点击多次<br>观察叠加效果！
+    </p>
+    <button class="reset-btn" onclick="resetAll()">🔄 恢复到原始图像</button>
+  </div>
+</div>
+<script>
+const SIZE = 26; // 26x26 grid, each cell 10px
+const origCanvas = document.getElementById('origCanvas');
+const resultCanvas = document.getElementById('resultCanvas');
+const origCtx = origCanvas.getContext('2d');
+const resultCtx = resultCanvas.getContext('2d');
+
+// Create original binary image with main shape + noise
+let origGrid = [];
+let resultGrid = [];
+
+function createOrigGrid() {
+  const g = [];
+  for (let y=0; y<SIZE; y++) {
+    g[y] = [];
+    for (let x=0; x<SIZE; x++) {
+      // Main shape: a circle-ish blob in center
+      const cx=13, cy=13, r=9;
+      const dx=x-cx, dy=y-cy;
+      const inMain = (dx*dx+dy*dy) < r*r;
+      // Some dents on left and right
+      const leftDent = (x>=2 && x<=6 && y>=8 && y<=16);
+      const rightDent = (x>=17 && x<=22 && y>=10 && y<=18);
+      const inShape = inMain || leftDent || rightDent;
+      g[y][x] = inShape ? 1 : 0;
+    }
+  }
+  // Add noise: small white dots outside
+  const noiseW = [[3,3],[4,20],[22,4],[21,18],[8,23],[18,2],[2,15]];
+  noiseW.forEach(([nx,ny]) => { if(ny>=0&&ny<SIZE&&nx>=0&&nx<SIZE&&g[ny][nx]===0) g[ny][nx]=1; });
+  // Add noise: small black holes inside
+  const noiseB = [[12,10],[13,14],[10,15],[11,8],[14,9],[12,16]];
+  noiseB.forEach(([nx,ny]) => { if(ny>=0&&ny<SIZE&&nx>=0&&nx<SIZE) g[ny][nx]=0; });
+  return g;
+}
+
+function cloneGrid(g) {
+  return g.map(row=>[...row]);
+}
+
+function drawGrid(ctx, grid) {
+  ctx.clearRect(0,0,260,260);
+  for (let y=0; y<SIZE; y++) {
+    for (let x=0; x<SIZE; x++) {
+      ctx.fillStyle = grid[y][x] ? '#fff' : '#111';
+      ctx.fillRect(x*10, y*10, 10, 10);
+    }
+  }
+  // Grid lines
+  ctx.strokeStyle='#222'; ctx.lineWidth=0.5;
+  for (let i=0; i<=SIZE; i++) {
+    ctx.beginPath(); ctx.moveTo(i*10,0); ctx.lineTo(i*10,260); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0,i*10); ctx.lineTo(260,i*10); ctx.stroke();
+  }
+}
+
+function erode(g) {
+  const h=SIZE, w=SIZE;
+  const r = cloneGrid(g);
+  for (let y=0; y<h; y++) {
+    for (let x=0; x<w; x++) {
+      if (g[y][x]===0) continue;
+      // Check 8-neighbors: if any neighbor is 0, this becomes 0
+      let allNeighbors = true;
+      for (let dy=-1; dy<=1; dy++) {
+        for (let dx=-1; dx<=1; dx++) {
+          if (dy===0 && dx===0) continue;
+          const ny=y+dy, nx=x+dx;
+          if (ny<0||ny>=h||nx<0||nx>=w) { allNeighbors=false; break; }
+          if (g[ny][nx]===0) { allNeighbors=false; break; }
+        }
+        if (!allNeighbors) break;
+      }
+      if (!allNeighbors) r[y][x]=0;
+    }
+  }
+  return r;
+}
+
+function dilate(g) {
+  const h=SIZE, w=SIZE;
+  const r = cloneGrid(g);
+  for (let y=0; y<h; y++) {
+    for (let x=0; x<w; x++) {
+      if (g[y][x]===1) continue;
+      // Check 8-neighbors: if any neighbor is 1, this becomes 1
+      let hasNeighbor = false;
+      for (let dy=-1; dy<=1; dy++) {
+        for (let dx=-1; dx<=1; dx++) {
+          if (dy===0 && dx===0) continue;
+          const ny=y+dy, nx=x+dx;
+          if (ny<0||ny>=h||nx<0||nx>=w) continue;
+          if (g[ny][nx]===1) { hasNeighbor=true; break; }
+        }
+        if (hasNeighbor) break;
+      }
+      if (hasNeighbor) r[y][x]=1;
+    }
+  }
+  return r;
+}
+
+function applyErode() {
+  resultGrid = erode(resultGrid);
+}
+
+function applyDilate() {
+  resultGrid = dilate(resultGrid);
+}
+
+function applyOp(op) {
+  const labels = {
+    erode: ['腐蚀 (Erode)', '白色区域瘦了一圈！外围噪点可能已被消除'],
+    dilate: ['膨胀 (Dilate)', '白色区域胖了一圈！内部小孔可能已被填上'],
+    open: ['开运算 (Open) - 先腐蚀再膨胀', '噪点消失了，主体大小基本不变！'],
+    close: ['闭运算 (Close) - 先膨胀再腐蚀', '孔洞填上了，主体大小基本不变！'],
+  };
+  if (op==='open') {
+    const step1 = erode(resultGrid);
+    resultGrid = dilate(step1);
+  } else if (op==='close') {
+    const step1 = dilate(resultGrid);
+    resultGrid = erode(step1);
+  } else if (op==='erode') {
+    applyErode();
+  } else if (op==='dilate') {
+    applyDilate();
+  }
+  drawGrid(resultCtx, resultGrid);
+  document.getElementById('stepTitle').textContent = '📤 ' + labels[op][0];
+  document.getElementById('stepLabel').textContent = labels[op][1];
+}
+
+function resetAll() {
+  resultGrid = cloneGrid(origGrid);
+  drawGrid(resultCtx, resultGrid);
+  document.getElementById('stepTitle').textContent = '📤 操作结果';
+  document.getElementById('stepLabel').textContent = '已恢复到原始图像';
+}
+
+// Init
+origGrid = createOrigGrid();
+resultGrid = cloneGrid(origGrid);
+drawGrid(origCtx, origGrid);
+drawGrid(resultCtx, resultGrid);
+</script>
+</body>
+</html>

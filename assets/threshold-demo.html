@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>阈值分割交互演示</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:"Microsoft YaHei","PingFang SC",sans-serif; background:#0d1117; color:#e6edf3; display:flex; flex-direction:column; height:100vh; overflow:hidden; }
+.header { text-align:center; padding:10px; background:#161b22; border-bottom:1px solid #30363d; }
+.header h2 { font-size:17px; }
+.header p { font-size:12px; color:#8b949e; }
+.main { flex:1; display:flex; flex-direction:column; align-items:center; padding:12px; gap:12px; }
+.row { display:flex; gap:16px; align-items:flex-start; }
+.panel { display:flex; flex-direction:column; align-items:center; }
+.panel h4 { font-size:12px; color:#8b949e; margin-bottom:4px; }
+.panel canvas { border:1px solid #30363d; border-radius:4px; }
+.control { background:#161b22; border:1px solid #30363d; border-radius:8px; padding:14px; width:500px; }
+.control label { font-size:13px; color:#8b949e; display:flex; gap:8px; align-items:center; }
+.control input[type=range] { flex:1; accent-color:#00d4ff; }
+.control .thresh-val { display:inline-block; width:45px; text-align:center; color:#00d4ff; font-weight:bold; }
+.info { font-size:11px; color:#666; margin-top:4px; text-align:center; line-height:1.6; }
+</style>
+</head>
+<body>
+<div class="header">
+  <h2>🎚️ 阈值分割 — 拖动滑块实时观察二值化效果</h2>
+  <p>灰度图中，亮度 ≥ 阈值的像素 → 白色；亮度 < 阈值的像素 → 黑色</p>
+</div>
+<div class="main">
+  <div class="row">
+    <div class="panel">
+      <h4>📥 原始灰度图</h4>
+      <canvas id="grayCanvas" width="280" height="280"></canvas>
+    </div>
+    <div class="panel">
+      <h4>📤 二值图（阈值 = <span id="threshDisplay" style="color:#00d4ff;">128</span>）</h4>
+      <canvas id="binaryCanvas" width="280" height="280"></canvas>
+    </div>
+  </div>
+  <div class="control">
+    <label>
+      阈值：
+      <span style="color:#111;">⬛</span>
+      <input type="range" id="threshSlider" min="0" max="255" value="128">
+      <span style="color:#fff;">⬜</span>
+      <span class="thresh-val" id="threshVal">128</span>
+    </label>
+    <div class="info">
+      💡 阈值太低 → 太多像素变白（背景也被当成目标）<br>
+      阈值太高 → 太多像素变黑（目标也被当成背景）<br>
+      合适阈值 = 直方图中两个峰的"谷底"
+    </div>
+  </div>
+</div>
+<script>
+const SIZE = 280;
+
+function generateGrayImage() {
+  const canvas = document.createElement('canvas');
+  canvas.width = SIZE; canvas.height = SIZE;
+  const ctx = canvas.getContext('2d');
+
+  // Background gradient
+  const bgGrad = ctx.createRadialGradient(140,140,30,140,140,200);
+  bgGrad.addColorStop(0,'#444');
+  bgGrad.addColorStop(0.5,'#222');
+  bgGrad.addColorStop(1,'#111');
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0,0,SIZE,SIZE);
+
+  // Draw several objects with different brightness
+  // Circle - bright
+  ctx.fillStyle = '#ddd';
+  ctx.beginPath(); ctx.arc(90,90,40,0,Math.PI*2); ctx.fill();
+
+  // Square - medium bright
+  ctx.fillStyle = '#aaa';
+  ctx.fillRect(150,60,70,70);
+
+  // Triangle - darker
+  ctx.fillStyle = '#777';
+  ctx.beginPath(); ctx.moveTo(100,220); ctx.lineTo(170,280); ctx.lineTo(60,280); ctx.closePath(); ctx.fill();
+
+  // Small circle - bright
+  ctx.fillStyle = '#ccc';
+  ctx.beginPath(); ctx.arc(200,200,30,0,Math.PI*2); ctx.fill();
+
+  // Add noise
+  const imageData = ctx.getImageData(0,0,SIZE,SIZE);
+  for (let i=0; i<imageData.data.length; i+=4) {
+    const noise = (Math.random()-0.5)*20;
+    let v = imageData.data[i] + noise;
+    v = Math.max(0, Math.min(255, v));
+    imageData.data[i] = imageData.data[i+1] = imageData.data[i+2] = v;
+  }
+  ctx.putImageData(imageData,0,0);
+
+  return canvas;
+}
+
+let grayCanvasData;
+
+function init() {
+  const grayC = document.getElementById('grayCanvas');
+  const grayCtx = grayC.getContext('2d');
+  const src = generateGrayImage();
+  grayCtx.drawImage(src,0,0);
+  grayCanvasData = grayCtx.getImageData(0,0,SIZE,SIZE);
+}
+
+function applyThreshold(threshold) {
+  const binC = document.getElementById('binaryCanvas');
+  const binCtx = binC.getContext('2d');
+  const imgData = new ImageData(SIZE,SIZE);
+  for (let i=0; i<grayCanvasData.data.length; i+=4) {
+    const v = grayCanvasData.data[i]; // R channel = grayscale
+    const bw = v >= threshold ? 255 : 0;
+    imgData.data[i] = imgData.data[i+1] = imgData.data[i+2] = bw;
+    imgData.data[i+3] = 255;
+  }
+  binCtx.putImageData(imgData,0,0);
+  document.getElementById('threshDisplay').textContent = threshold;
+  document.getElementById('threshVal').textContent = threshold;
+}
+
+document.getElementById('threshSlider').addEventListener('input', function() {
+  applyThreshold(parseInt(this.value));
+});
+
+init();
+applyThreshold(128);
+</script>
+</body>
+</html>

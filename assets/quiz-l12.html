@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>第12课 课后练习</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:"Microsoft YaHei",sans-serif;background:#0d1117;color:#e6edf3;padding:16px;overflow-y:auto}
+h3{color:#00d4ff;margin:14px 0 8px;font-size:15px}
+.q-block{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:12px 14px;margin-bottom:12px}
+.q-title{font-weight:bold;margin-bottom:4px;font-size:13px}
+.q-text{color:#b0b8c0;font-size:12px;margin-bottom:6px}
+.choice{margin:3px 0;font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;padding:3px 6px;border-radius:4px}
+.choice:hover{background:#1c2433}
+.choice input{accent-color:#00d4ff}
+.feedback{margin-top:6px;font-size:11px;padding:6px 10px;border-radius:4px;display:none}
+.feedback.show{display:block}
+.feedback.ok{background:#1a2a1a;color:#2ecc71}
+.feedback.ng{background:#2a1a1a;color:#ff6b6b}
+.btn-row{display:flex;gap:8px;margin-top:8px}
+.btn{padding:8px 18px;border:1px solid #30363d;border-radius:6px;background:#161b22;color:#e6edf3;cursor:pointer;font-size:12px}
+.btn:hover{background:#1c2433;border-color:#58a6ff}
+.btn.primary{background:#1a3a5c;border-color:#00d4ff;color:#fff}
+.score{text-align:center;font-size:14px;margin:10px 0;display:none}
+.score.show{display:block}
+.score .pct{color:#00d4ff;font-weight:bold;font-size:22px}
+.answer-ref{background:#1a1a2e;border:1px solid #30363d;border-radius:6px;padding:10px;margin:8px 0;font-size:12px;cursor:pointer;color:#8b949e}
+.answer-ref .ref-content{display:none;margin-top:6px;color:#58a6ff;line-height:1.6}
+.answer-ref.open .ref-content{display:block}
+.answer-ref:hover{color:#e6edf3}
+</style>
+</head>
+<body>
+<h3>📝 第12课：检测结果输出与通信 — 课后练习</h3>
+
+<div class="q-block">
+  <div class="q-title">第 1 题（单选）</div>
+  <div class="q-text">为什么需要多级判定，而不是简单的 OK/NG 二分？</div>
+  <label class="choice"><input type="radio" name="q1" value="0"> OK/NG 二分效率更高</label>
+  <label class="choice"><input type="radio" name="q1" value="1"> 不同 NG 类型需要不同处理（如返工 vs 报废），多级判定指导后续动作</label>
+  <label class="choice"><input type="radio" name="q1" value="2"> 多级判定只是为了好看</label>
+  <div class="feedback" id="fb1"></div>
+</div>
+
+<div class="q-block">
+  <div class="q-title">第 2 题（单选）</div>
+  <div class="q-text">I/O 信号和 TCP/IP 通信分别适合什么场景？</div>
+  <label class="choice"><input type="radio" name="q2" value="0"> I/O适合简单开关量(OK/NG/剔除)，TCP/IP适合大数据传输(结果/图像/日志)</label>
+  <label class="choice"><input type="radio" name="q2" value="1"> I/O 和 TCP/IP 完全一样，随便选哪个都行</label>
+  <label class="choice"><input type="radio" name="q2" value="2"> TCP/IP 适合开关量，I/O 适合大数据</label>
+  <div class="feedback" id="fb2"></div>
+</div>
+
+<div class="answer-ref" onclick="this.classList.toggle('open')">
+  📖 进阶题第3题参考答案（点击展开）
+  <div class="ref-content">2件/秒产线方案：① I/O信号做OK/NG即时判断+剔除（延迟<1ms）→ ② TCP/IP传输检测数据给MES（延迟<50ms）→ ③ 仅传输必要数据：产品ID、检测结果、NG项名称、关键测量值（不传图像，事后按需调取）。这样I/O保证实时性，TCP/IP保证数据完整性。</div>
+</div>
+
+<div class="btn-row">
+  <button class="btn primary" onclick="checkL12()">✅ 提交答案</button>
+  <button class="btn" onclick="resetL12()">🔄 重做</button>
+</div>
+<div class="score" id="score12"><span class="pct" id="pct12">0%</span></div>
+
+<script>
+function checkL12(){
+  let c=0,t=2;
+  const fb=(id,txt,ok)=>{const e=document.getElementById(id);e.textContent=txt;e.className='feedback show '+(ok?'ok':'ng');if(ok)c++;};
+  const q1=document.querySelector('input[name="q1"]:checked');
+  fb('fb1',q1&&+q1.value===1?'✅ 正确！不同NG类型需不同处理——尺寸NG可返工、缺陷NG直接报废。':'❌ 不同NG类型需不同处理方式，多级判定指导后续分拣/返工/报废动作。',!!(q1&&+q1.value===1));
+  const q2=document.querySelector('input[name="q2"]:checked');
+  fb('fb2',q2&&+q2.value===0?'✅ 正确！I/O做快速开关量控制，TCP/IP做数据通信。':'❌ I/O适合简单开关量(快)，TCP/IP适合大数据(灵活)。',!!(q2&&+q2.value===0));
+  document.getElementById('score12').classList.add('show');
+  document.getElementById('pct12').textContent=Math.round(c/t*100)+'% ('+c+'/'+t+')';
+}
+function resetL12(){
+  document.querySelectorAll('input[type="radio"]').forEach(r=>r.checked=false);
+  document.querySelectorAll('.feedback').forEach(f=>f.className='feedback');
+  document.getElementById('score12').classList.remove('show');
+}
+</script>
+</body>
+</html>

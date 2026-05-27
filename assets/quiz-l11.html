@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>第11课 课后练习</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:"Microsoft YaHei",sans-serif;background:#0d1117;color:#e6edf3;padding:16px;overflow-y:auto}
+h3{color:#00d4ff;margin:14px 0 8px;font-size:15px}
+.q-block{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:12px 14px;margin-bottom:12px}
+.q-title{font-weight:bold;margin-bottom:4px;font-size:13px}
+.q-text{color:#b0b8c0;font-size:12px;margin-bottom:6px}
+.choice{margin:3px 0;font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;padding:3px 6px;border-radius:4px}
+.choice:hover{background:#1c2433}
+.choice input{accent-color:#00d4ff}
+.feedback{margin-top:6px;font-size:11px;padding:6px 10px;border-radius:4px;display:none}
+.feedback.show{display:block}
+.feedback.ok{background:#1a2a1a;color:#2ecc71}
+.feedback.ng{background:#2a1a1a;color:#ff6b6b}
+.btn-row{display:flex;gap:8px;margin-top:8px}
+.btn{padding:8px 18px;border:1px solid #30363d;border-radius:6px;background:#161b22;color:#e6edf3;cursor:pointer;font-size:12px}
+.btn:hover{background:#1c2433;border-color:#58a6ff}
+.btn.primary{background:#1a3a5c;border-color:#00d4ff;color:#fff}
+.score{text-align:center;font-size:14px;margin:10px 0;display:none}
+.score.show{display:block}
+.score .pct{color:#00d4ff;font-weight:bold;font-size:22px}
+.answer-ref{background:#1a1a2e;border:1px solid #30363d;border-radius:6px;padding:10px;margin:8px 0;font-size:12px;cursor:pointer;color:#8b949e}
+.answer-ref .ref-content{display:none;margin-top:6px;color:#58a6ff;line-height:1.6}
+.answer-ref.open .ref-content{display:block}
+.answer-ref:hover{color:#e6edf3}
+</style>
+</head>
+<body>
+<h3>📝 第11课：包装封口检测 — 课后练习</h3>
+
+<div class="q-block">
+  <div class="q-title">第 1 题（单选）</div>
+  <div class="q-text">为什么要沿封口方向多点测量宽度，而不是只测一个位置？</div>
+  <label class="choice"><input type="radio" name="q1" value="0"> 只测一个位置就够了</label>
+  <label class="choice"><input type="radio" name="q1" value="1"> 封口宽度可能不均匀，单点测量可能漏掉局部封口不良</label>
+  <label class="choice"><input type="radio" name="q1" value="2"> 为了增加CPU使用率</label>
+  <div class="feedback" id="fb1"></div>
+</div>
+
+<div class="q-block">
+  <div class="q-title">第 2 题（多选）</div>
+  <div class="q-text">封口连续性和封口异物检测分别用哪些工具？（多选）</div>
+  <label class="choice"><input type="checkbox" name="q2" value="a"> A. 封口宽度测量 → 卡尺工具沿封口多点测量</label>
+  <label class="choice"><input type="checkbox" name="q2" value="b"> B. 封口异物检测 → Blob分析（不该有东西的地方出现Blob）</label>
+  <label class="choice"><input type="checkbox" name="q2" value="c"> C. 只用 OCR 就能检测封口</label>
+  <div class="feedback" id="fb2"></div>
+</div>
+
+<div class="answer-ref" onclick="this.classList.toggle('open')">
+  📖 进阶题第3题参考答案（点击展开）
+  <div class="ref-content">透明塑料袋封口检测改善：① 打光→穹顶光或背光，增强封口与未封口区域的亮度差异；② 图像处理→用边缘检测找封口区域两边缘，或阈值分割找到封口处的纹理变化区域；③ 偏振片→消除透明塑料表面反光。</div>
+</div>
+
+<div class="btn-row">
+  <button class="btn primary" onclick="checkL11()">✅ 提交答案</button>
+  <button class="btn" onclick="resetL11()">🔄 重做</button>
+</div>
+<div class="score" id="score11"><span class="pct" id="pct11">0%</span></div>
+
+<script>
+function checkL11(){
+  let c=0,t=3;
+  const fb=(id,txt,ok)=>{const e=document.getElementById(id);e.textContent=txt;e.className='feedback show '+(ok?'ok':'ng');if(ok)c++;};
+  const q1=document.querySelector('input[name="q1"]:checked');
+  fb('fb1',q1&&+q1.value===1?'✅ 正确！封口宽度可能不均匀，需多点测量全覆盖。':'❌ 封口宽度可能不一致，需沿封口多点测量确保整个封口都合格。',!!(q1&&+q1.value===1));
+  const s2=Array.from(document.querySelectorAll('input[name="q2"]:checked')).map(c=>c.value).sort().join(',');
+  fb('fb2',s2==='a,b'?'✅ 正确！卡尺测宽度 + Blob查异物。':'❌ 正确答案是 A（卡尺测宽度）+ B（Blob查异物）。C错，OCR不测封口。',s2==='a,b');
+  document.getElementById('score11').classList.add('show');
+  document.getElementById('pct11').textContent=Math.round(c/t*100)+'% ('+c+'/'+t+')';
+}
+function resetL11(){
+  document.querySelectorAll('input[type="radio"],input[type="checkbox"]').forEach(r=>r.checked=false);
+  document.querySelectorAll('.feedback').forEach(f=>f.className='feedback');
+  document.getElementById('score11').classList.remove('show');
+}
+</script>
+</body>
+</html>

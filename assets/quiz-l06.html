@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>第6课 课后练习</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:"Microsoft YaHei",sans-serif;background:#0d1117;color:#e6edf3;padding:16px;overflow-y:auto}
+h3{color:#00d4ff;margin:14px 0 8px;font-size:15px}
+.q-block{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:12px 14px;margin-bottom:12px}
+.q-title{font-weight:bold;margin-bottom:4px;font-size:13px}
+.q-text{color:#b0b8c0;font-size:12px;margin-bottom:6px}
+.choice{margin:3px 0;font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;padding:3px 6px;border-radius:4px}
+.choice:hover{background:#1c2433}
+.choice input{accent-color:#00d4ff}
+.feedback{margin-top:6px;font-size:11px;padding:6px 10px;border-radius:4px;display:none}
+.feedback.show{display:block}
+.feedback.ok{background:#1a2a1a;color:#2ecc71}
+.feedback.ng{background:#2a1a1a;color:#ff6b6b}
+.btn-row{display:flex;gap:8px;margin-top:8px}
+.btn{padding:8px 18px;border:1px solid #30363d;border-radius:6px;background:#161b22;color:#e6edf3;cursor:pointer;font-size:12px}
+.btn:hover{background:#1c2433;border-color:#58a6ff}
+.btn.primary{background:#1a3a5c;border-color:#00d4ff;color:#fff}
+.score{text-align:center;font-size:14px;margin:10px 0;display:none}
+.score.show{display:block}
+.score .pct{color:#00d4ff;font-weight:bold;font-size:22px}
+.answer-ref{background:#1a1a2e;border:1px solid #30363d;border-radius:6px;padding:10px;margin:8px 0;font-size:12px;cursor:pointer;color:#8b949e}
+.answer-ref .ref-content{display:none;margin-top:6px;color:#58a6ff;line-height:1.6}
+.answer-ref.open .ref-content{display:block}
+.answer-ref:hover{color:#e6edf3}
+</style>
+</head>
+<body>
+<h3>📝 第6课：图像预处理 — 课后练习</h3>
+
+<div class="q-block">
+  <div class="q-title">第 1 题 a 小题</div>
+  <div class="q-text">图像上有随机黑白噪点 → 最适合什么预处理？</div>
+  <label class="choice"><input type="radio" name="q1a" value="0"> 阈值分割</label>
+  <label class="choice"><input type="radio" name="q1a" value="1"> 中值滤波</label>
+  <label class="choice"><input type="radio" name="q1a" value="2"> 形态学开运算</label>
+  <div class="feedback" id="fb1a"></div>
+</div>
+
+<div class="q-block">
+  <div class="q-title">第 1 题 b 小题</div>
+  <div class="q-text">物体和背景的亮度很接近，难以区分 → 最适合什么预处理？</div>
+  <label class="choice"><input type="radio" name="q1b" value="0"> 阈值分割</label>
+  <label class="choice"><input type="radio" name="q1b" value="1"> 中值滤波</label>
+  <label class="choice"><input type="radio" name="q1b" value="2"> 形态学闭运算</label>
+  <div class="feedback" id="fb1b"></div>
+</div>
+
+<div class="q-block">
+  <div class="q-title">第 1 题 c 小题</div>
+  <div class="q-text">二值图中目标区域有很多小黑洞 → 最适合什么预处理？</div>
+  <label class="choice"><input type="radio" name="q1c" value="0"> 膨胀</label>
+  <label class="choice"><input type="radio" name="q1c" value="1"> 闭运算</label>
+  <label class="choice"><input type="radio" name="q1c" value="2"> 腐蚀</label>
+  <div class="feedback" id="fb1c"></div>
+</div>
+
+<div class="q-block">
+  <div class="q-title">第 2 题（多选）</div>
+  <div class="q-text">关于开运算和闭运算，正确的说法是？</div>
+  <label class="choice"><input type="checkbox" name="q2" value="a"> A. 开运算 = 先腐蚀再膨胀，用于去噪点</label>
+  <label class="choice"><input type="checkbox" name="q2" value="b"> B. 闭运算 = 先膨胀再腐蚀，用于填孔洞</label>
+  <label class="choice"><input type="checkbox" name="q2" value="c"> C. 开运算和闭运算操作顺序一样，只是名字不同</label>
+  <div class="feedback" id="fb2"></div>
+</div>
+
+<div class="answer-ref" onclick="this.classList.toggle('open')">
+  📖 进阶题第3题参考答案（点击展开）
+  <div class="ref-content">判断预处理过度的 2 个依据：① 被测物体的真实边缘变得模糊或位置偏移（测量值变了）→ 滤波过度；② 真实的细小缺陷被"修掉"了（如 0.1mm 的划痕在开运算后消失了，但产线要求检测 0.1mm 以上的缺陷）。</div>
+</div>
+
+<div class="btn-row">
+  <button class="btn primary" onclick="checkL06()">✅ 提交答案</button>
+  <button class="btn" onclick="resetL06()">🔄 重做</button>
+</div>
+<div class="score" id="score06"><span class="pct" id="pct06">0%</span></div>
+
+<script>
+function checkL06(){
+  let c=0,t=5;
+  const fb=(id,txt,ok)=>{const e=document.getElementById(id);e.textContent=txt;e.className='feedback show '+(ok?'ok':'ng');if(ok)c++;};
+  const q1a=document.querySelector('input[name="q1a"]:checked');
+  fb('fb1a',q1a&&+q1a.value===1?'✅ 正确！中值滤波是去除椒盐噪声的首选。':'❌ 正确答案是中值滤波（去椒盐噪点最有效）。',!!(q1a&&+q1a.value===1));
+  const q1b=document.querySelector('input[name="q1b"]:checked');
+  fb('fb1b',q1b&&+q1b.value===0?'✅ 正确！阈值分割把亮暗分离，即使差异不大也能用局部阈值。':'❌ 正确答案是阈值分割（分离前景/背景）。',!!(q1b&&+q1b.value===0));
+  const q1c=document.querySelector('input[name="q1c"]:checked');
+  fb('fb1c',q1c&&+q1c.value===1?'✅ 正确！闭运算=先膨胀填孔→再腐蚀恢复大小。':'❌ 正确答案是闭运算（先膨胀填孔洞，再腐蚀恢复原大小）。',!!(q1c&&+q1c.value===1));
+  const s2=Array.from(document.querySelectorAll('input[name="q2"]:checked')).map(c=>c.value).sort().join(',');
+  fb('fb2',s2==='a,b'?'✅ 正确！开=先腐后膨(去噪)，闭=先膨后腐(填孔)。':'❌ 正确答案是 A 和 B。C 错误，两者操作顺序完全相反！',s2==='a,b');
+  document.getElementById('score06').classList.add('show');
+  document.getElementById('pct06').textContent=Math.round(c/t*100)+'% ('+c+'/'+t+')';
+}
+function resetL06(){
+  document.querySelectorAll('input[type="radio"],input[type="checkbox"]').forEach(r=>r.checked=false);
+  document.querySelectorAll('.feedback').forEach(f=>f.className='feedback');
+  document.getElementById('score06').classList.remove('show');
+}
+</script>
+</body>
+</html>
