@@ -1,0 +1,7 @@
+# Deployment files — do not publish
+deploy.log
+project_config.env
+
+# OS files
+Thumbs.db
+.DS_Store
